@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	mail "github.com/wneessen/go-mail"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -440,9 +441,15 @@ func (a *App) forgotPassword(w http.ResponseWriter, r *http.Request) {
 			success(w, map[string]string{"message": "Si la cuenta existe y tiene correo, recibirás instrucciones de recuperación."})
 			return
 		}
-		if e = sendResetEmail(r.Context(), u.Email.String, token); e != nil {
-			_, _ = a.Pool.Exec(r.Context(), `UPDATE "Users" SET "resetToken"=null,"resetTokenExpiry"=null WHERE id=$1 AND "resetToken"=$2`, u.ID, hash)
-		}
+		// Sending after the reply keeps the response time equal for every username.
+		go func(id int32, to string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			if e := sendResetEmail(ctx, to, token); e != nil {
+				slog.Warn("password reset email failed")
+				_, _ = a.Pool.Exec(ctx, `UPDATE "Users" SET "resetToken"=null,"resetTokenExpiry"=null WHERE id=$1 AND "resetToken"=$2`, id, hash)
+			}
+		}(u.ID, u.Email.String)
 	}
 	success(w, map[string]string{"message": "Si la cuenta existe y tiene correo, recibirás instrucciones de recuperación."})
 }
