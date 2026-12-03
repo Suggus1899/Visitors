@@ -247,6 +247,10 @@ func (a *App) getPhoto(w http.ResponseWriter, r *http.Request) {
 		failure(w, 404, "PHOTO_NOT_FOUND", "Fotografía no disponible")
 		return
 	}
+	if data, e = security.DecryptBytes(a.Config.EncryptionKey, data); e != nil {
+		a.serverError(w, e)
+		return
+	}
 	w.Header().Set("Content-Type", http.DetectContentType(data))
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Write(data)
@@ -360,9 +364,13 @@ func (a *App) editVisitor(w http.ResponseWriter, r *http.Request) {
 				failure(w, 400, "INVALID_PHOTO", "Fotografía inválida")
 				return
 			}
-			value, e = photo(s)
-			if e != nil {
+			var image []byte
+			if image, e = photo(s); e != nil {
 				failure(w, 400, "INVALID_PHOTO", "Fotografía inválida")
+				return
+			}
+			if value, e = security.EncryptBytes(a.Config.EncryptionKey, image); e != nil {
+				a.serverError(w, e)
 				return
 			}
 		} else {

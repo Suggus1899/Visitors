@@ -315,4 +315,8 @@ func TestVisitorEditAndPhotoIntegration(t *testing.T) {
 	if w.Code != 200 || w.Header().Get("Cache-Control") != "private, no-store" || !bytes.Equal(w.Body.Bytes(), buf.Bytes()) {
 		t.Fatal("authenticated photo failed")
 	}
+	var stored []byte
+	if e = a.Pool.QueryRow(context.Background(), `SELECT photo_data FROM "Visitors" WHERE cedula=$1`, security.IdentityHash(a.Config.EncryptionKey, "V-98989003")).Scan(&stored); e != nil || !security.EncryptedBytes(stored) || bytes.Contains(stored, buf.Bytes()) {
+		t.Fatal("photo stored without encryption", e)
+	}
 }
