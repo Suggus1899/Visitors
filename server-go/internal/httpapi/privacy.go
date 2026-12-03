@@ -230,10 +230,6 @@ func (a *App) subjectRectify(w http.ResponseWriter, r *http.Request) {
 	a.editVisitor(w, r)
 }
 func (a *App) subjectAccess(w http.ResponseWriter, r *http.Request) {
-	_, limit, ok := pagination(w, r)
-	if !ok {
-		return
-	}
 	cedula, e := normalizeCedula(chi.URLParam(r, "cedula"))
 	if e != nil {
 		failure(w, 400, "VALIDATION_ERROR", e.Error())
@@ -257,7 +253,7 @@ func (a *App) subjectAccess(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, e)
 		return
 	}
-	rows, e := tx.Query(r.Context(), `SELECT * FROM "Visits" WHERE visitor_id=$1 OR visitor_cedula=$2 ORDER BY check_in_time DESC,id DESC LIMIT $3`, v.ID, v.Cedula, limit)
+	rows, e := tx.Query(r.Context(), `SELECT * FROM "Visits" WHERE visitor_id=$1 OR visitor_cedula=$2 ORDER BY check_in_time DESC,id DESC`, v.ID, v.Cedula)
 	if e != nil {
 		a.serverError(w, e)
 		return
