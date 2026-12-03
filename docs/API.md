@@ -1,6 +1,6 @@
 # API de LogMaster con Go
 
-Base en Compose `https://localhost:8443/api/v1`. El inventario vigente contiene 59 rutas; `server-go/contracts/routes.json` se compara con el router real y comprueba solicitudes sin sesión.
+Base en Compose `https://localhost:8443/api/v1`. El inventario vigente contiene 60 rutas; `server-go/contracts/routes.json` se compara con el router real y comprueba solicitudes sin sesión.
 
 Las respuestas JSON mantienen `{ success: true, data: ... }` o `{ success: false, error: { code, message } }`, con metadatos de paginación según la ruta. Fotos, CSV y eventos son respuestas binarias/textuales. No hay publicación de fotografías en un directorio estático ni Swagger servido por el backend Go.
 
@@ -9,6 +9,7 @@ Las respuestas JSON mantienen `{ success: true, data: ... }` o `{ success: false
 Las rutas protegidas de Go reciben `Authorization: Bearer <accessToken>`. El navegador nunca maneja tokens: Next.js los guarda en cookies `Secure`, `HttpOnly` y `SameSite=Lax`, y el BFF los agrega solo a la comunicación privada con Go. Solo login, recuperación, restablecimiento, refresh y health son públicos. `GET /auth/session` devuelve el usuario actual validado por Go. Un usuario con cambio obligatorio solo puede renovar sesión, consultar su sesión y cambiar su propia contraseña. El servidor consulta rol, restricción y versión actuales; no confía en un rol obsoleto dentro del JWT.
 
 - `PATCH /visitors/:cedula`: datos parciales validados y `editPassword` obligatorio en cada guardado. Contexto de visita opcional y comprobado; actor obtenido de la sesión. Operador/admin/root pueden editar, solo admin/root pueden bloquear.
+- `PATCH /visitors/:cedula/cedula`: corrige una cédula mal escrita con `{ newCedula, editPassword }` (`V-` o `E-`). Mueve perfil, visitas, solicitudes ARCO e índice de búsqueda en una transacción; 403 con contraseña incorrecta, 409 si la nueva cédula ya existe. Operador/admin/root.
 - Rectificación usa la misma edición y autorización. Las fotografías no se actualizan implícitamente al registrar una nueva visita de un perfil existente.
 - `GET /visitors/:cedula/photo` y `/id-photo`: binario autenticado, `Cache-Control: private, no-store`; sin sesión devuelve 401.
 - La consulta devuelve bloqueo, observaciones, historial solicitado y datos previos de visita, departamento, anfitrión y vehículo.
@@ -88,6 +89,7 @@ El CLI de mantenimiento mantiene simulación por defecto y confirmación explíc
 | GET | /api/v1/visitors | Obligatoria |
 | GET | /api/v1/visitors/:cedula | Obligatoria |
 | PATCH | /api/v1/visitors/:cedula | Obligatoria |
+| PATCH | /api/v1/visitors/:cedula/cedula | Obligatoria |
 | POST | /api/v1/visitors/verify-edit-password | Obligatoria |
 | GET | /api/v1/visits/:visitId/edit-history | Obligatoria |
 | GET | /api/v1/visitors/:cedula/edit-history | Obligatoria |

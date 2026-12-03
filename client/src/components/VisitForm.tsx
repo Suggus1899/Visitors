@@ -62,6 +62,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
     const [editPassword, setEditPassword] = useState('');
     const [currentStep, setCurrentStep] = useState(1);
     const [cedula, setCedula] = useState('');
+    const [nationality, setNationality] = useState<'V' | 'E'>('V');
     const [cedulaError, setCedulaError] = useState('');
     const [showHistory, setShowHistory] = useState(false);
     const [phoneCode, setPhoneCode] = useState('+58');
@@ -82,8 +83,9 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
     // Mutation para actualizar visitante
     const updateVisitorMutation = useUpdateVisitorMutation();
 
-    // Query visitor with history when cedula changes (con prefijo V-)
-    const fullCedula = cedula.length >= 7 ? `V-${cedula}` : null;
+    // Query visitor with history when cedula changes (V- venezolano, E- extranjero)
+    const prefixedCedula = `${nationality}-${cedula}`;
+    const fullCedula = cedula.length >= 7 ? prefixedCedula : null;
     const { data: visitorData, isLoading: isLoadingVisitor, refetch: refetchVisitor } = useVisitorQuery(fullCedula, true);
 
     // Fetch company suggestions once
@@ -93,11 +95,12 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             .catch(() => { /* Silently fail - not critical */ });
     }, []);
 
-    const handleCedulaChange = (value: string) => {
+    const handleCedulaChange = (value: string, prefix: 'V' | 'E' = nationality) => {
         lookupVersion.current++;
         setLoading(false);
         const numericValue = value.replace(/\D/g, '');
         setCedula(numericValue);
+        setNationality(prefix);
         setOriginalVisitorData(null);
         setFormData(INITIAL_FORM_DATA);
         setVisitAction('Ninguna');
@@ -270,7 +273,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                     const isNewPhoto = formData.photo_url.startsWith('data:');
                     const isNewIdPhoto = formData.id_photo_url.startsWith('data:');
                     await updateVisitorMutation.mutateAsync({
-                        cedula: `V-${cedula}`,
+                        cedula: prefixedCedula,
                         data: {
                             editPassword,
                             first_name: formData.first_name,
@@ -290,7 +293,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
 
             await VisitService.checkIn({
-                visitorCedula: `V-${cedula}`,
+                visitorCedula: prefixedCedula,
                 consent: {
                     accepted: formData.consent_accepted,
                     policyVersion: '1.0',
@@ -316,6 +319,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                 : '¡Entrada registrada correctamente!');
             lookupVersion.current++;
             setCedula('');
+            setNationality('V');
             setCedulaError('');
             setCurrentStep(1);
             setPhoneCode('+58');
@@ -424,7 +428,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             )}
 
             <VisitorHistoryModal
-                cedula={cedula}
+                cedula={prefixedCedula}
                 visitorName={`${formData.first_name} ${formData.last_name}`.trim() || 'Visitante'}
                 isOpen={showHistory}
                 onClose={() => setShowHistory(false)}
@@ -442,6 +446,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                 {currentStep === 1 && (
                     <VisitorLookupStep
                         cedula={cedula}
+                        nationality={nationality}
                         cedulaError={cedulaError}
                         formData={formData}
                         validation={validation}

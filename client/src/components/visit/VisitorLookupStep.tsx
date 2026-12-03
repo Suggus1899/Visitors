@@ -15,12 +15,13 @@ interface ValidationState {
 
 interface VisitorLookupStepProps {
     cedula: string;
+    nationality: 'V' | 'E';
     cedulaError: string;
     formData: { first_name: string; last_name: string; photo_url: string; id_photo_url: string };
     validation: ValidationState;
     loading: boolean;
     canProceed: boolean;
-    onCedulaChange: (value: string) => void;
+    onCedulaChange: (value: string, nationality?: 'V' | 'E') => void;
     onSearch: () => void;
     onFormDataChange: (field: 'first_name' | 'last_name', value: string) => void;
     onShowHistory: () => void;
@@ -29,7 +30,7 @@ interface VisitorLookupStepProps {
 }
 
 const VisitorLookupStep: React.FC<VisitorLookupStepProps> = ({
-    cedula, cedulaError, formData, validation, loading,
+    cedula, nationality, cedulaError, formData, validation, loading,
     canProceed, onCedulaChange, onSearch, onFormDataChange,
     onShowHistory, onNext, getInputClass
 }) => (
@@ -38,16 +39,26 @@ const VisitorLookupStep: React.FC<VisitorLookupStepProps> = ({
         <div>
             <label className="block text-[11px] font-semibold text-[color:var(--text-2)] mb-2 uppercase tracking-[0.2em]">Cédula de Identidad</label>
             <div className="flex items-center gap-2">
+                <select
+                    aria-label="Nacionalidad"
+                    title="V: venezolano · E: extranjero"
+                    value={nationality}
+                    onChange={(e) => onCedulaChange(cedula, e.target.value as 'V' | 'E')}
+                    className="p-3 border border-[color:var(--border-1)] rounded-md bg-[color:var(--surface-0)] font-mono font-bold focus:outline-none cursor-pointer text-[color:var(--text-1)]"
+                >
+                    <option value="V">V-</option>
+                    <option value="E">E-</option>
+                </select>
                 <div className="relative flex-1">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--text-2)] font-mono font-bold">V-</span>
                     <Input
                         type="text"
+                        inputMode="numeric"
                         placeholder="12345678"
                         aria-label="Cédula" value={cedula}
                         onChange={(e) => onCedulaChange(e.target.value)}
                         onBlur={onSearch}
                         maxLength={8}
-                        className={`${getInputClass(validation.cedula)} font-mono pl-10`}
+                        className={`${getInputClass(validation.cedula)} font-mono`}
                     />
                 </div>
                 <Button

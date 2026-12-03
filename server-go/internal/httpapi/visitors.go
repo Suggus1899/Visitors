@@ -98,6 +98,7 @@ func (a *App) mountVisitors(router chi.Router) {
 		r.Get("/api/v1/visitors/{cedula}/edit-history", a.editHistory)
 		r.Get("/api/v1/visits/{id}/edit-history", a.editHistory)
 		r.With(roles("operador", "admin", "root")).Patch("/api/v1/visitors/{cedula}", a.editVisitor)
+		r.With(roles("operador", "admin", "root")).Patch("/api/v1/visitors/{cedula}/cedula", a.changeCedula)
 		r.With(roles("operador", "admin", "root")).Post("/api/v1/visitors/verify-edit-password", a.verifyEditPassword)
 	})
 }

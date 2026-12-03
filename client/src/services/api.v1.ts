@@ -407,7 +407,12 @@ export const VisitService = {
     },
 
     updateVisitor: async (cedula: string, data: Omit<Partial<Visitor>, 'email' | 'phone'> & { email?: string | null; phone?: string | null; editPassword: string; photoBase64?: string; idPhotoBase64?: string; firstName?: string; lastName?: string; jobTitle?: string; photoUrl?: string; idPhotoUrl?: string; visitId?: number }): Promise<Visitor> => {
-        const response = await api.patch(`/visitors/${cedula}`, data);
+        const response = await api.patch(`/visitors/${encodeURIComponent(cedula)}`, data);
+        return adaptVisitor(unwrapResponse<Visitor>(response.data));
+    },
+
+    changeVisitorCedula: async (cedula: string, newCedula: string, editPassword: string): Promise<Visitor> => {
+        const response = await api.patch(`/visitors/${encodeURIComponent(cedula)}/cedula`, { newCedula, editPassword });
         return adaptVisitor(unwrapResponse<Visitor>(response.data));
     },
 

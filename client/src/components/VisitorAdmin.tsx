@@ -55,7 +55,8 @@ export const VisitorAdmin: React.FC = () => {
     const [companyFilter, setCompanyFilter] = useState('');
     const [cedulaFilter, setCedulaFilter] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
-    useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(cedulaFilter.trim()), 300); return () => clearTimeout(timer); }, [cedulaFilter]);
+    // The API rejects searches under three characters; a partial cédula (e.g. 5 of 8 digits) is enough.
+    useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(cedulaFilter.length >= 3 ? cedulaFilter : ''), 300); return () => clearTimeout(timer); }, [cedulaFilter]);
     const [editingVisitor, setEditingVisitor] = useState<{ cedula: string; observations: string; isBlocked: boolean } | null>(null);
     const [selectedVisitor, setSelectedVisitor] = useState<Visitor | null>(null);
     const limit = 20;
@@ -131,8 +132,10 @@ export const VisitorAdmin: React.FC = () => {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[color:var(--text-3)]" />
                     <Input
                         type="text"
-                        placeholder="Buscar por cédula..."
-                        aria-label="Buscar visitantes por cédula"
+                        inputMode="numeric"
+                        maxLength={9}
+                        placeholder="Cédula (parcial, mín. 3 dígitos)"
+                        aria-label="Buscar visitantes por cédula, completa o parcial"
                         value={cedulaFilter}
                         onChange={(e) => { setCedulaFilter(e.target.value.replace(/\D/g, '')); setPage(1); }}
                         className="input-tech w-full pl-10"

@@ -65,6 +65,7 @@ const EditField = ({ label, name, value, onChange, type = 'text' }: {
 );
 
 const FIELD_LABELS: Record<string, string> = {
+  cedula: 'Cédula',
   first_name: 'Nombre',
   last_name: 'Apellido',
   company: 'Empresa',
@@ -89,6 +90,8 @@ export function VisitorDetailsModal({ visit, isOpen, onClose, onVisitorUpdated }
   const [saving, setSaving] = useState(false);
   const [editHistory, setEditHistory] = useState<EditHistoryEntry[]>([]);
   const [editFormData, setEditFormData] = useState({
+    cedula_prefix: 'V',
+    cedula_digits: '',
     first_name: '',
     last_name: '',
     company: '',
@@ -165,7 +168,10 @@ export function VisitorDetailsModal({ visit, isOpen, onClose, onVisitorUpdated }
         // Refresh the profile before editing so missing or stale list fields cannot erase data.
         const visitor = await VisitService.getVisitorByCedula(visit!.visitor_cedula!);
         setVisitorProfile(visitor);
+        const [, prefix = 'V', digits = ''] = /^([A-Z])-?(\d+)$/.exec(visit!.visitor_cedula!) || [];
         setEditFormData({
+          cedula_prefix: prefix,
+          cedula_digits: digits,
           first_name: visitor.first_name || '',
           last_name: visitor.last_name || '',
           company: visitor.company || '',
@@ -194,9 +200,21 @@ export function VisitorDetailsModal({ visit, isOpen, onClose, onVisitorUpdated }
 
   const handleSaveEdit = useCallback(async () => {
     if (!visit?.visitor_cedula) return;
+    const newCedula = `${editFormData.cedula_prefix}-${editFormData.cedula_digits}`;
+    const cedulaChanged = newCedula !== visit.visitor_cedula;
+    if (cedulaChanged && !/^\d{7,8}$/.test(editFormData.cedula_digits)) {
+      toast.error('La cédula debe tener 7-8 dígitos');
+      return;
+    }
     setSaving(true);
+    let moved = false;
     try {
-      const savedVisitor = await VisitService.updateVisitor(visit.visitor_cedula, {
+      // Correct the identity first; the profile update then targets the corrected cédula.
+      if (cedulaChanged) {
+        await VisitService.changeVisitorCedula(visit.visitor_cedula, newCedula, editPassword);
+        moved = true;
+      }
+      const savedVisitor = await VisitService.updateVisitor(cedulaChanged ? newCedula : visit.visitor_cedula, {
         editPassword,
         firstName: editFormData.first_name,
         lastName: editFormData.last_name,
@@ -209,9 +227,15 @@ export function VisitorDetailsModal({ visit, isOpen, onClose, onVisitorUpdated }
         visitId: visit.id,
       });
       setVisitorProfile(savedVisitor);
-      toast.success('Cambios guardados correctamente');
+      toast.success(cedulaChanged ? `Cédula corregida a ${newCedula}` : 'Cambios guardados correctamente');
       setIsEditMode(false);
       setEditPassword('');
+      if (cedulaChanged) {
+        // Everything in this modal (photos, history) is keyed by the old cédula; reopen from the refreshed list.
+        onVisitorUpdated?.();
+        onClose();
+        return;
+      }
       // Reload edit history
       if (visit.id && visit.id > 0) {
         const history = await VisitService.getEditHistory(visit.id);
@@ -225,11 +249,15 @@ export function VisitorDetailsModal({ visit, isOpen, onClose, onVisitorUpdated }
     } catch (err) {
       const error = err as import('axios').AxiosError<{ error?: { message?: string } }>;
       const msg = error.response?.data?.error?.message || error.message || 'Error al guardar los cambios';
-      toast.error(msg);
+      toast.error(moved ? `Cédula corregida, pero no se guardaron los demás cambios: ${msg}` : msg);
+      if (moved) {
+        onVisitorUpdated?.();
+        onClose();
+      }
     } finally {
       setSaving(false);
     }
-  }, [visit, editFormData, onVisitorUpdated, editPassword, canBlock]);
+  }, [visit, editFormData, onVisitorUpdated, onClose, editPassword, canBlock]);
 
   const handleCancelEdit = useCallback(() => {
     setIsEditMode(false);
@@ -349,6 +377,28 @@ export function VisitorDetailsModal({ visit, isOpen, onClose, onVisitorUpdated }
 
                 {isEditMode ? (
                   <div className="space-y-3">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[10px] font-semibold text-[color:var(--text-3)] uppercase tracking-[0.18em]">Cédula (corregir si hubo un error)</span>
+                      <div className="flex gap-2">
+                        <select
+                          aria-label="Nacionalidad de la cédula"
+                          value={editFormData.cedula_prefix}
+                          onChange={(e) => handleEditFieldChange('cedula_prefix', e.target.value)}
+                          className="input-tech px-3 py-2 rounded-lg text-sm font-mono text-[color:var(--text-1)] border border-[color:var(--border-1)] bg-[color:var(--surface-0)]"
+                        >
+                          {[...new Set(['V', 'E', editFormData.cedula_prefix])].map(p => <option key={p} value={p}>{p}-</option>)}
+                        </select>
+                        <Input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={8}
+                          aria-label="Número de cédula"
+                          value={editFormData.cedula_digits}
+                          onChange={(e) => handleEditFieldChange('cedula_digits', e.target.value.replace(/\D/g, ''))}
+                          className="input-tech flex-1 px-3 py-2 rounded-lg text-sm font-mono text-[color:var(--text-1)] border border-[color:var(--border-1)] bg-[color:var(--surface-0)]"
+                        />
+                      </div>
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <EditField label="Nombre" name="first_name" value={editFormData.first_name} onChange={handleEditFieldChange} />
                       <EditField label="Apellido" name="last_name" value={editFormData.last_name} onChange={handleEditFieldChange} />

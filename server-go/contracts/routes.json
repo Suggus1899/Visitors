@@ -546,6 +546,17 @@
     "stream": false
   },
   {
+    "method": "PATCH",
+    "path": "/api/v1/visitors/:cedula/cedula",
+    "source": "server-go/internal/httpapi/cedula.go",
+    "protected": true,
+    "middleware": [
+      "authorizeVisitorEdit"
+    ],
+    "binary": false,
+    "stream": false
+  },
+  {
     "method": "POST",
     "path": "/api/v1/visitors/verify-edit-password",
     "source": "server/src/routes/visitor-clean.routes.ts",
