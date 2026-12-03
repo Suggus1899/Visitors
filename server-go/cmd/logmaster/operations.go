@@ -137,6 +137,9 @@ func operations(args []string) error {
 			e = db.EncryptHistory(ctx, database, c.EncryptionKey)
 		}
 		if e == nil {
+			e = db.EncryptPhotos(ctx, database, c.EncryptionKey)
+		}
+		if e == nil {
 			e = db.RebuildIdentity(ctx, database, c.EncryptionKey, false)
 		}
 		if e == nil {
@@ -185,6 +188,9 @@ func operations(args []string) error {
 			return e
 		}
 		if e = db.EncryptHistory(ctx, staged, c.EncryptionKey); e != nil {
+			return e
+		}
+		if e = db.EncryptPhotos(ctx, staged, c.EncryptionKey); e != nil {
 			return e
 		}
 		if e = db.RebuildIdentity(ctx, staged, c.EncryptionKey, false); e != nil {

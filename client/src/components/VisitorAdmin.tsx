@@ -1,7 +1,7 @@
 import { Textarea } from './ui/textarea';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAllVisitorsQuery, useUpdateVisitorMutation, useRecentVisitsQuery } from '../hooks/useVisitQueries';
 import { Ban, CheckCircle, Search, ChevronLeft, ChevronRight, Shield } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -55,9 +55,23 @@ export const VisitorAdmin: React.FC = () => {
     const [companyFilter, setCompanyFilter] = useState('');
     const [cedulaFilter, setCedulaFilter] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
-    useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(cedulaFilter.trim()), 300); return () => clearTimeout(timer); }, [cedulaFilter]);
+    // The API rejects searches under three characters; a partial cédula (e.g. 5 of 8 digits) is enough.
+    useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(cedulaFilter.length >= 3 ? cedulaFilter : ''), 300); return () => clearTimeout(timer); }, [cedulaFilter]);
     const [editingVisitor, setEditingVisitor] = useState<{ cedula: string; observations: string; isBlocked: boolean } | null>(null);
     const [selectedVisitor, setSelectedVisitor] = useState<Visitor | null>(null);
+    // Stable while the same visitor is open: the modal resets edit mode whenever `visit` changes,
+    // and live visit events re-render this list at any moment.
+    const selectedVisit = useMemo(() => selectedVisitor ? {
+        id: 0,
+        visitor_cedula: selectedVisitor.cedula,
+        reason: 'Perfil de Visitante (Histórico)',
+        status: selectedVisitor.isBlocked ? 'completed' : 'active',
+        Visitor: {
+            ...selectedVisitor,
+            photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/photo?t=${Date.now()}` : undefined,
+            id_photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/id-photo?t=${Date.now()}` : undefined
+        }
+    } as Visit : null, [selectedVisitor]);
     const limit = 20;
 
     const { data, isLoading, isError, refetch } = useAllVisitorsQuery(page, limit, companyFilter || undefined, debouncedSearch || undefined);
@@ -131,8 +145,10 @@ export const VisitorAdmin: React.FC = () => {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[color:var(--text-3)]" />
                     <Input
                         type="text"
-                        placeholder="Buscar por cédula..."
-                        aria-label="Buscar visitantes por cédula"
+                        inputMode="numeric"
+                        maxLength={9}
+                        placeholder="Cédula (parcial, mín. 3 dígitos)"
+                        aria-label="Buscar visitantes por cédula, completa o parcial"
                         value={cedulaFilter}
                         onChange={(e) => { setCedulaFilter(e.target.value.replace(/\D/g, '')); setPage(1); }}
                         className="input-tech w-full pl-10"
@@ -300,17 +316,7 @@ export const VisitorAdmin: React.FC = () => {
             )}
             {/* Visitor Details Modal */}
             <VisitorDetailsModal
-                visit={selectedVisitor ? {
-                    id: 0,
-                    visitor_cedula: selectedVisitor.cedula,
-                    reason: 'Perfil de Visitante (Histórico)',
-                    status: selectedVisitor.isBlocked ? 'completed' : 'active',
-                    Visitor: {
-                        ...selectedVisitor,
-                        photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/photo?t=${new Date().getTime()}` : undefined,
-                        id_photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/id-photo?t=${new Date().getTime()}` : undefined
-                    }
-                } as Visit : null}
+                visit={selectedVisit}
                 isOpen={!!selectedVisitor}
                 onClose={() => setSelectedVisitor(null)}
                 onVisitorUpdated={async () => {

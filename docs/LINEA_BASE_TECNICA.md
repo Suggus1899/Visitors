@@ -14,7 +14,7 @@ Referencia para desarrollar, mantener y verificar el sistema de control de acces
 
 LogMaster registra el ingreso, la permanencia y la salida de visitantes en un punto de control. Incluye perfiles y fotografías, consentimiento, trazabilidad, consultas, reportes, gestión de usuarios, solicitudes de privacidad y respaldos. La referencia es el código y la configuración versionados en la revisión indicada. Los resultados de ejecución se atribuyen a su commit y entorno. La infraestructura empresarial, sus bases activas, la validación con operadores y el material académico local quedan fuera del corte.
 
-Las guías de [API](API.md), [arquitectura](ARCHITECTURE.md), [seguridad](SECURITY.md), [operaciones](OPERATIONS.md), [usuario](USER_MANUAL.md) y [validación](OPERATIONAL_VALIDATION.md) conservan el detalle de su área. Esta síntesis fija cómo encajan y qué preservar al cambiar código. [Migración Go](BACKEND_GO_MIGRATION.md), [plan de salida](GO_LIVE_PLAN.md) y [archivo histórico](legacy/README.md) se interpretan según la revisión que describen.
+Las guías de [API](API.md), [arquitectura](ARCHITECTURE.md), [seguridad](SECURITY.md), [operaciones](OPERATIONS.md), [usuario](USER_MANUAL.md) y [validación](OPERATIONAL_VALIDATION.md) conservan el detalle de su área. Esta síntesis fija cómo encajan y qué preservar al cambiar código. [Migración Go](BACKEND_GO_MIGRATION.md) y [plan de salida](GO_LIVE_PLAN.md) se interpretan según la revisión que describen.
 
 ## 2. Arquitectura y límites de responsabilidad
 
@@ -44,9 +44,9 @@ LogMaster tiene una API de dominio en Go, un frontend Next.js y PostgreSQL. Next
 
 | Capa | Versiones de la revisión |
 | --- | --- |
-| Web | Next.js 16.4.3, App Router y salida standalone. React 19.3.1, TypeScript 5.9, HeroUI 3.2.7, Tailwind CSS 4.3 y TanStack Query 5. |
+| Web | Next.js 16.4.5, App Router y salida standalone. React 19.3.1, TypeScript 5.9, HeroUI 3.2.7, Tailwind CSS 4.3 y TanStack Query 5. |
 | Herramientas JS | Node 22 en imagen y CI, pnpm 12.4.2, Playwright 1.64.1, Vite 7.3.7 y Vitest 4.1.12 para pruebas. |
-| API | Go 1.27, toolchain 1.27.3. Chi v5, pgx v5, Goose v3, JWT v5, go-mail y age. sqlc genera los bindings SQL. |
+| API | Go 1.27, toolchain 1.27.4. Chi v5, pgx v5, Goose v3, JWT v5, go-mail y age. sqlc genera los bindings SQL. |
 | Infraestructura | PostgreSQL 16 Bookworm, Nginx 1.28 Alpine y Mailpit 1.31.4. Imágenes base fijadas por digest. |
 
 Valores exactos en [cliente](../client/package.json), [Go](../server-go/go.mod), [workspace](../package.json), [lockfile](../pnpm-lock.yaml) y Dockerfiles de [Next](../client/Dockerfile), [Go](../server-go/Dockerfile) y [Nginx](../deploy/nginx.Dockerfile).
@@ -141,7 +141,7 @@ Prefijo /api/v1. Los éxitos JSON usan success y data. Los fallos incluyen succe
 | events | 1 | SSE de visitas autenticado. |
 | health | 1 | Comprobación de PostgreSQL. |
 
-El fixture suma 59 rutas, 53 protegidas por middleware y 6 sin esa marca. Logout comprueba las credenciales dentro del handler para revocar la sesión. Los campos source del fixture pueden apuntar al servidor retirado. El inventario detallado está en [API](API.md), [contrato de rutas](../server-go/contracts/routes.json) y [prueba de paridad](../server-go/internal/httpapi/app_test.go#L72).
+El fixture suma 60 rutas, 54 protegidas por middleware y 6 sin esa marca. Logout comprueba las credenciales dentro del handler para revocar la sesión. Los campos source del fixture pueden apuntar al servidor retirado. El inventario detallado está en [API](API.md), [contrato de rutas](../server-go/contracts/routes.json) y [prueba de paridad](../server-go/internal/httpapi/app_test.go#L72).
 
 ### Consultas y eventos
 

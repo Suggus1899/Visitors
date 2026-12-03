@@ -94,6 +94,9 @@ func run() error {
 			e = db.EncryptHistory(ctx, database, c.EncryptionKey)
 		}
 		if e == nil {
+			e = db.EncryptPhotos(ctx, database, c.EncryptionKey)
+		}
+		if e == nil {
 			e = db.RebuildIdentity(ctx, database, c.EncryptionKey, false)
 		}
 		if e == nil {

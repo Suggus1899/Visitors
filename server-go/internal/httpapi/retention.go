@@ -9,7 +9,7 @@ import (
 )
 
 func (a *App) Retention(ctx context.Context, now time.Time) (map[string]int64, error) {
-	counts := map[string]int64{"logs": 0, "visits": 0, "visitors": 0, "requests": 0}
+	counts := map[string]int64{"logs": 0, "visits": 0, "visitors": 0, "requests": 0, "histories": 0}
 	if !a.Config.RetentionEnabled {
 		return counts, nil
 	}
@@ -35,9 +35,11 @@ func (a *App) Retention(ctx context.Context, now time.Time) (map[string]int64, e
 		cutoff   time.Time
 	}{
 		{"logs", `DELETE FROM "ActivityLogs" WHERE "createdAt"<$1`, auditCutoff},
-		{"visits", `DELETE FROM "Visits" WHERE status='completed' AND check_out_time<$1 AND "updatedAt"<$1`, cutoff},
+		{"visits", `DELETE FROM "Visits" WHERE (status='cancelled' OR status='completed' AND check_out_time<$1) AND "updatedAt"<$1`, cutoff},
 		{"requests", `DELETE FROM "ArcoRequests" WHERE status IN ('completed','rejected') AND GREATEST("createdAt","updatedAt")<$1`, cutoff},
 		{"visitors", `DELETE FROM "Visitors" p WHERE GREATEST(p."createdAt",p."updatedAt")<$1 AND NOT EXISTS(SELECT 1 FROM "Visits" v WHERE v.visitor_id=p.id OR v.visitor_cedula=p.cedula) AND NOT EXISTS(SELECT 1 FROM "ArcoRequests" a WHERE a."subjectCedulaHash"=p.cedula AND a.status IN ('pending','in_progress'))`, cutoff},
+		// Edit history keeps encrypted personal values; it must not outlive its visitor.
+		{"histories", `DELETE FROM "VisitorEditHistories" h WHERE h."editedAt"<$1 AND NOT EXISTS(SELECT 1 FROM "Visitors" p WHERE p.id=h."visitorId")`, cutoff},
 	} {
 		result, e := tx.Exec(ctx, operation.sql, operation.cutoff)
 		if e != nil {

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/Suggus1899/Visitors/server-go/contracts"
 	"github.com/Suggus1899/Visitors/server-go/internal/config"
 	"github.com/go-chi/chi/v5"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestClientIP(t *testing.T) {
@@ -66,6 +68,28 @@ func TestSessionChecksDoNotConsumeCredentialRateLimit(t *testing.T) {
 	h.ServeHTTP(w, r)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("credential request was rate limited by session checks: %d", w.Code)
+	}
+}
+
+func TestFullRateTableDoesNotLockOutNewClients(t *testing.T) {
+	a := &App{}
+	now := time.Now()
+	for i := 0; i < 10000; i++ {
+		if !a.allowRequest(fmt.Sprintf("account:10.0.0.1:random-%d", i), 20, 15*time.Minute, now) {
+			t.Fatal("request rejected while filling the table", i)
+		}
+	}
+	if !a.allowRequest("api:10.0.0.2", 100, time.Minute, now) {
+		t.Fatal("a full table locked out a new client")
+	}
+	if len(a.limits) > 10000 {
+		t.Fatal("table grew past its cap", len(a.limits))
+	}
+	for i := 0; i < 20; i++ {
+		a.allowRequest("account:10.0.0.1:random-0", 20, 15*time.Minute, now)
+	}
+	if a.allowRequest("account:10.0.0.1:random-0", 20, 15*time.Minute, now) {
+		t.Fatal("a tracked key ignored its limit")
 	}
 }
 

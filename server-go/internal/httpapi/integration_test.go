@@ -179,27 +179,31 @@ func TestRecoveryIntegration(t *testing.T) {
 	if e := a.Pool.QueryRow(context.Background(), `SELECT "resetToken" FROM "Users" WHERE id=$1`, id).Scan(&hash); e != nil || len(hash) != 64 {
 		t.Fatal("reset token not stored as hash", e)
 	}
-	response, e := http.Get("http://127.0.0.1:8025/api/v1/messages")
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer response.Body.Close()
-	var mailbox struct {
-		Messages []struct {
-			ID string `json:"ID"`
-			To []struct {
-				Address string `json:"Address"`
-			} `json:"To"`
-		} `json:"messages"`
-	}
-	if e = json.NewDecoder(response.Body).Decode(&mailbox); e != nil {
-		t.Fatal(e)
-	}
+	// The email is sent after the response, so wait for it to arrive.
 	found := ""
-	for _, message := range mailbox.Messages {
-		for _, recipient := range message.To {
-			if recipient.Address == username+"@example.test" {
-				found = message.ID
+	for deadline := time.Now().Add(10 * time.Second); found == "" && time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+		response, e := http.Get("http://127.0.0.1:8025/api/v1/messages")
+		if e != nil {
+			t.Fatal(e)
+		}
+		var mailbox struct {
+			Messages []struct {
+				ID string `json:"ID"`
+				To []struct {
+					Address string `json:"Address"`
+				} `json:"To"`
+			} `json:"messages"`
+		}
+		e = json.NewDecoder(response.Body).Decode(&mailbox)
+		response.Body.Close()
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, message := range mailbox.Messages {
+			for _, recipient := range message.To {
+				if recipient.Address == username+"@example.test" {
+					found = message.ID
+				}
 			}
 		}
 	}

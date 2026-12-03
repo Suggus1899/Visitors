@@ -170,6 +170,13 @@ func (a *App) checkIn(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		if face, e = security.EncryptBytes(a.Config.EncryptionKey, face); e == nil {
+			document, e = security.EncryptBytes(a.Config.EncryptionKey, document)
+		}
+		if e != nil {
+			a.serverError(w, e)
+			return
+		}
 		var id int32
 		e = tx.QueryRow(r.Context(), `INSERT INTO "Visitors"(cedula,encrypted_cedula,first_name,last_name,company,job_title,email,phone,photo_data,id_photo_data,"createdAt","updatedAt") VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),now()) RETURNING id`, hash, encrypted[0], encrypted[1], encrypted[2], data.Company, encrypted[3], encrypted[4], encrypted[5], face, document).Scan(&id)
 		if e != nil {

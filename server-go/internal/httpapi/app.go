@@ -218,8 +218,12 @@ func (a *App) allowRequest(key string, max int, ttl time.Duration, now time.Time
 	if state.until.IsZero() {
 		state.until = now.Add(ttl)
 	}
-	if state.count >= max || len(a.limits) >= 10000 && state.count == 0 {
+	if state.count >= max {
 		return false
+	}
+	// A full table must not lock out every new client; the database lockout still guards logins.
+	if len(a.limits) >= 10000 && state.count == 0 {
+		return true
 	}
 	state.count++
 	a.limits[key] = state

@@ -107,7 +107,7 @@ const VisitsTable: React.FC<VisitsTableProps> = ({
                     <Filter size={20} className="text-[color:var(--accent-0)]" /> Filtros y Búsqueda
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                    <Input type="text" placeholder="Buscar (mínimo 3 caracteres)" className="input-tech text-sm" value={filters.search} onChange={e => onFilterChange('search', e.target.value)} />
+                    <Input type="text" placeholder="Nombre o cédula (ej. 5 dígitos)" aria-label="Buscar visitas por nombre o cédula, completa o parcial" title="Mínimo 3 caracteres; basta con parte de la cédula" className="input-tech text-sm" value={filters.search} onChange={e => onFilterChange('search', e.target.value)} />
                     <Input type="text" placeholder="Empresa" className="input-tech text-sm" value={filters.company} onChange={e => onFilterChange('company', e.target.value)} />
                     <select aria-label="Estado de las visitas" className="input-tech text-sm" value={filters.status} onChange={e => onFilterChange('status', e.target.value)}>
                         <option value="">Todos los estados</option>

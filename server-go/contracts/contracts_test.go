@@ -18,7 +18,7 @@ func TestRouteInventory(t *testing.T) {
 	if e = json.Unmarshal(raw, &routes); e != nil {
 		t.Fatal(e)
 	}
-	if len(routes) != 59 {
+	if len(routes) != 60 {
 		t.Fatalf("unexpected route inventory: %d", len(routes))
 	}
 	seen := map[string]bool{}

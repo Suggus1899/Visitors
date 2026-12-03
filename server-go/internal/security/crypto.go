@@ -100,6 +100,54 @@ func Decrypt(key []byte, text string) (string, error) {
 	return string(plain), nil
 }
 
+// photoPrefix marks binary values encrypted with EncryptBytes; older photos were stored as plain image bytes.
+var photoPrefix = []byte("LMENC1:")
+
+func EncryptedBytes(data []byte) bool { return bytes.HasPrefix(data, photoPrefix) }
+
+func EncryptBytes(key, data []byte) ([]byte, error) {
+	if len(data) == 0 || EncryptedBytes(data) {
+		return data, nil
+	}
+	block, e := aes.NewCipher(key)
+	if e != nil {
+		return nil, e
+	}
+	gcm, e := cipher.NewGCM(block)
+	if e != nil {
+		return nil, e
+	}
+	out := make([]byte, len(photoPrefix)+gcm.NonceSize(), len(photoPrefix)+gcm.NonceSize()+len(data)+gcm.Overhead())
+	copy(out, photoPrefix)
+	if _, e = rand.Read(out[len(photoPrefix):]); e != nil {
+		return nil, e
+	}
+	return gcm.Seal(out, out[len(photoPrefix):], data, photoPrefix), nil
+}
+
+func DecryptBytes(key, data []byte) ([]byte, error) {
+	if !EncryptedBytes(data) {
+		return data, nil
+	}
+	block, e := aes.NewCipher(key)
+	if e != nil {
+		return nil, e
+	}
+	gcm, e := cipher.NewGCM(block)
+	if e != nil {
+		return nil, e
+	}
+	body := data[len(photoPrefix):]
+	if len(body) < gcm.NonceSize()+gcm.Overhead() {
+		return nil, errors.New("truncated encrypted value")
+	}
+	plain, e := gcm.Open(nil, body[:gcm.NonceSize()], body[gcm.NonceSize():], photoPrefix)
+	if e != nil {
+		return nil, errors.New("encrypted value authentication failed")
+	}
+	return plain, nil
+}
+
 func VerifyPassword(password, hash string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }

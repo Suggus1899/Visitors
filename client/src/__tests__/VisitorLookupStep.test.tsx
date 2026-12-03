@@ -4,6 +4,7 @@ import VisitorLookupStep from '../components/visit/VisitorLookupStep';
 
 const baseProps = {
   cedula: '',
+  nationality: 'V' as const,
   cedulaError: '',
   formData: { first_name: '', last_name: '', photo_url: '', id_photo_url: '' },
   validation: { cedula: null as boolean | null, first_name: null as boolean | null, last_name: null as boolean | null },
@@ -35,6 +36,13 @@ describe('VisitorLookupStep', () => {
     render(<VisitorLookupStep {...baseProps} onCedulaChange={onCedulaChange} />);
     fireEvent.change(screen.getByLabelText('Cédula'), { target: { value: '12345' } });
     expect(onCedulaChange).toHaveBeenCalledWith('12345');
+  });
+
+  it('switches to a foreign (E) cédula keeping the digits', () => {
+    const onCedulaChange = vi.fn();
+    render(<VisitorLookupStep {...baseProps} cedula="81234567" onCedulaChange={onCedulaChange} />);
+    fireEvent.change(screen.getByLabelText('Nacionalidad'), { target: { value: 'E' } });
+    expect(onCedulaChange).toHaveBeenCalledWith('81234567', 'E');
   });
 
   it('calls onSearch when the search button is clicked', () => {

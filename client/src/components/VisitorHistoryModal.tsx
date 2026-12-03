@@ -47,8 +47,7 @@ const VisitorHistoryModal: React.FC<VisitorHistoryModalProps> = ({
     const fetchHistory = useCallback(async () => {
         setLoading(true);
         try {
-            const fullCedula = cedula.startsWith('V') ? cedula : `V-${cedula}`;
-            const res = await VisitService.getVisits({ visitorCedula: fullCedula, page: 1, limit: 200 });
+            const res = await VisitService.getVisits({ visitorCedula: cedula, page: 1, limit: 200 });
             setVisits(res.visits);
         } catch {
             // empty on error
@@ -113,7 +112,7 @@ const VisitorHistoryModal: React.FC<VisitorHistoryModalProps> = ({
                             {visitorName || 'Visitante'}
                         </h2>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-                            <span className="text-xs text-[color:var(--text-3)] font-mono">C.I. V-{cedula.replace(/^V-?/, '')}</span>
+                            <span className="text-xs text-[color:var(--text-3)] font-mono">C.I. {cedula}</span>
                             {company && (
                                 <span className="text-xs text-[color:var(--text-2)] flex items-center gap-1">
                                     <Building2 size={11} /> {company}

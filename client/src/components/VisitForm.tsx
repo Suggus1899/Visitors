@@ -7,7 +7,6 @@ import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
 import { AxiosError } from 'axios';
 import VisitorHistoryModal from './VisitorHistoryModal';
 import toast from 'react-hot-toast';
-import { safeNotify } from '../utils/safeNotify';
 import { BlockVisitorAlert } from './BlockVisitorAlert';
 import { useSoundFeedback } from '../hooks/useSoundFeedback';
 import { useVisitorQuery, useUpdateVisitorMutation } from '../hooks/useVisitQueries';
@@ -63,6 +62,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
     const [editPassword, setEditPassword] = useState('');
     const [currentStep, setCurrentStep] = useState(1);
     const [cedula, setCedula] = useState('');
+    const [nationality, setNationality] = useState<'V' | 'E'>('V');
     const [cedulaError, setCedulaError] = useState('');
     const [showHistory, setShowHistory] = useState(false);
     const [phoneCode, setPhoneCode] = useState('+58');
@@ -83,8 +83,9 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
     // Mutation para actualizar visitante
     const updateVisitorMutation = useUpdateVisitorMutation();
 
-    // Query visitor with history when cedula changes (con prefijo V-)
-    const fullCedula = cedula.length >= 7 ? `V-${cedula}` : null;
+    // Query visitor with history when cedula changes (V- venezolano, E- extranjero)
+    const prefixedCedula = `${nationality}-${cedula}`;
+    const fullCedula = cedula.length >= 7 ? prefixedCedula : null;
     const { data: visitorData, isLoading: isLoadingVisitor, refetch: refetchVisitor } = useVisitorQuery(fullCedula, true);
 
     // Fetch company suggestions once
@@ -94,11 +95,12 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             .catch(() => { /* Silently fail - not critical */ });
     }, []);
 
-    const handleCedulaChange = (value: string) => {
+    const handleCedulaChange = (value: string, prefix: 'V' | 'E' = nationality) => {
         lookupVersion.current++;
         setLoading(false);
         const numericValue = value.replace(/\D/g, '');
         setCedula(numericValue);
+        setNationality(prefix);
         setOriginalVisitorData(null);
         setFormData(INITIAL_FORM_DATA);
         setVisitAction('Ninguna');
@@ -130,7 +132,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
     const handleSearch = async () => {
         if (!cedula || cedula.length < 7) {
-            safeNotify.error('Ingrese una cédula válida (7-8 dígitos)');
+            toast.error('Ingrese una cédula válida (7-8 dígitos)');
             return;
         }
         
@@ -194,15 +196,15 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                         id_photo_url: lastVisit.id_photo_url || prev.id_photo_url,
                     }));
                     setVisitAction(lastVisit.action || 'Ninguna');
-                    safeNotify.success('Visitante encontrado con datos de visita previa');
+                    toast.success('Visitante encontrado con datos de visita previa');
                 } else {
-                    safeNotify.success('Visitante encontrado');
+                    toast.success('Visitante encontrado');
                 }
             } else {
-                safeNotify.error('Visitante no encontrado');
+                toast.error('Visitante no encontrado');
             }
         } catch {
-            if (version === lookupVersion.current) safeNotify.error('Error al buscar visitante. Comprueba la conexión y vuelve a intentarlo.');
+            if (version === lookupVersion.current) toast.error('Error al buscar visitante. Comprueba la conexión y vuelve a intentarlo.');
         } finally {
             if (version === lookupVersion.current) setLoading(false);
         }
@@ -210,7 +212,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
     const handleLoadFromPreviousVisit = async () => {
         if (!cedula || cedula.length < 7) {
-            safeNotify.error('Ingrese una cédula válida primero');
+            toast.error('Ingrese una cédula válida primero');
             return;
         }
         
@@ -246,7 +248,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                 }));
                 setVisitAction(lastVisit.action || 'Ninguna');
                 
-                safeNotify.success('Datos de visita previa cargados');
+                toast.success('Datos de visita previa cargados');
             }
             
             // Abrir el modal de historial
@@ -260,7 +262,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
     const handleSubmit = async (status: 'active' | 'waiting') => {
         if (!formData.first_name || !formData.last_name || !cedula || !formData.reason.trim()) {
-            safeNotify.error('Complete los campos obligatorios'); return;
+            toast.error('Complete los campos obligatorios'); return;
         }
         setLoading(true);
         try {
@@ -271,7 +273,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                     const isNewPhoto = formData.photo_url.startsWith('data:');
                     const isNewIdPhoto = formData.id_photo_url.startsWith('data:');
                     await updateVisitorMutation.mutateAsync({
-                        cedula: `V-${cedula}`,
+                        cedula: prefixedCedula,
                         data: {
                             editPassword,
                             first_name: formData.first_name,
@@ -283,7 +285,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                             ...(isNewIdPhoto && { idPhotoBase64: formData.id_photo_url }),
                         }
                     });
-                    safeNotify.success('Datos del visitante actualizados');
+                    toast.success('Datos del visitante actualizados');
 
             }
 
@@ -291,7 +293,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
 
             await VisitService.checkIn({
-                visitorCedula: `V-${cedula}`,
+                visitorCedula: prefixedCedula,
                 consent: {
                     accepted: formData.consent_accepted,
                     policyVersion: '1.0',
@@ -312,11 +314,12 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             });
             setEditPassword('');
             playSuccess();
-            safeNotify.success(status === 'waiting'
+            toast.success(status === 'waiting'
                 ? '¡Visita puesta en espera! Se mantendrá en la lista de pendientes.'
                 : '¡Entrada registrada correctamente!');
             lookupVersion.current++;
             setCedula('');
+            setNationality('V');
             setCedulaError('');
             setCurrentStep(1);
             setPhoneCode('+58');
@@ -338,7 +341,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             setEditPassword('');
             const errorData = error.response?.data;
             const backendMessage = errorData?.error?.message || errorData?.message || (err instanceof Error ? err.message : undefined);
-            safeNotify.error(backendMessage || 'Error al registrar la visita. Intente nuevamente.');
+            toast.error(backendMessage || 'Error al registrar la visita. Intente nuevamente.');
             setLoading(false);
         }
     };
@@ -425,7 +428,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             )}
 
             <VisitorHistoryModal
-                cedula={cedula}
+                cedula={prefixedCedula}
                 visitorName={`${formData.first_name} ${formData.last_name}`.trim() || 'Visitante'}
                 isOpen={showHistory}
                 onClose={() => setShowHistory(false)}
@@ -443,6 +446,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                 {currentStep === 1 && (
                     <VisitorLookupStep
                         cedula={cedula}
+                        nationality={nationality}
                         cedulaError={cedulaError}
                         formData={formData}
                         validation={validation}

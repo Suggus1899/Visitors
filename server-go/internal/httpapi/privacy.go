@@ -181,7 +181,7 @@ func (a *App) arcoStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
-	rows, e := tx.Query(r.Context(), `UPDATE "ArcoRequests" SET status=$2,"resolutionNotes"=CASE WHEN "subjectCedulaEncrypted" IS NULL THEN NULL ELSE $3 END,"resolvedAt"=CASE WHEN $2 IN ('completed','rejected') THEN now() ELSE NULL END,"updatedAt"=now() WHERE id=$1 RETURNING *`, id, b.Status, b.ResolutionNotes)
+	rows, e := tx.Query(r.Context(), `UPDATE "ArcoRequests" SET status=$2::"enum_ArcoRequests_status","resolutionNotes"=CASE WHEN "subjectCedulaEncrypted" IS NULL THEN NULL ELSE $3 END,"resolvedAt"=CASE WHEN $2::"enum_ArcoRequests_status" IN ('completed','rejected') THEN now() ELSE NULL END,"updatedAt"=now() WHERE id=$1 RETURNING *`, id, b.Status, b.ResolutionNotes)
 	if e != nil {
 		a.serverError(w, e)
 		return
@@ -230,10 +230,6 @@ func (a *App) subjectRectify(w http.ResponseWriter, r *http.Request) {
 	a.editVisitor(w, r)
 }
 func (a *App) subjectAccess(w http.ResponseWriter, r *http.Request) {
-	_, limit, ok := pagination(w, r)
-	if !ok {
-		return
-	}
 	cedula, e := normalizeCedula(chi.URLParam(r, "cedula"))
 	if e != nil {
 		failure(w, 400, "VALIDATION_ERROR", e.Error())
@@ -257,7 +253,7 @@ func (a *App) subjectAccess(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, e)
 		return
 	}
-	rows, e := tx.Query(r.Context(), `SELECT * FROM "Visits" WHERE visitor_id=$1 OR visitor_cedula=$2 ORDER BY check_in_time DESC,id DESC LIMIT $3`, v.ID, v.Cedula, limit)
+	rows, e := tx.Query(r.Context(), `SELECT * FROM "Visits" WHERE visitor_id=$1 OR visitor_cedula=$2 ORDER BY check_in_time DESC,id DESC`, v.ID, v.Cedula)
 	if e != nil {
 		a.serverError(w, e)
 		return
