@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import VisitForm from '../components/VisitForm';
 import { VisitService } from '../services/api.v1';
-import { safeNotify } from '../utils/safeNotify';
+import toast from 'react-hot-toast';
 
 const fixtures = vi.hoisted(() => ({
     visitor: { cedula: 'V-12345678', first_name: 'Persona', last_name: 'Ficticia', company: 'Empresa ficticia', job_title: 'Proveedor', phone: '+584121234567', isBlocked: false },
@@ -16,7 +16,7 @@ vi.mock('../hooks/useSoundFeedback', () => ({ useSoundFeedback: () => ({ playErr
 vi.mock('../components/PhotoCapture', () => ({ default: () => null }));
 vi.mock('../components/VisitorHistoryModal', () => ({ default: () => null }));
 vi.mock('../services/api.v1', () => ({ default: { get: vi.fn().mockRejectedValue(new Error('No photograph in this fixture')) }, VisitService: { getCompanies: vi.fn().mockResolvedValue([]), checkIn: vi.fn().mockResolvedValue({}) } }));
-vi.mock('../utils/safeNotify', () => ({ safeNotify: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
 beforeEach(() => { vi.clearAllMocks(); fixtures.save.mockReset(); });
 afterEach(cleanup);
 
@@ -41,7 +41,7 @@ describe('existing visitor registration and protected edits', () => {
     it('requires an edit password and does not silently register unsaved changes', async () => {
         await editExistingVisitor();
         fireEvent.click(screen.getByRole('button', { name: 'REGISTRAR ENTRADA' }));
-        await waitFor(() => expect(safeNotify.error).toHaveBeenCalled());
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
         expect(fixtures.save).not.toHaveBeenCalled();
         expect(VisitService.checkIn).not.toHaveBeenCalled();
     });
@@ -51,7 +51,7 @@ describe('existing visitor registration and protected edits', () => {
         await editExistingVisitor();
         fireEvent.change(screen.getByLabelText('Contraseña de edición'), { target: { value: 'wrong-password' } });
         fireEvent.click(screen.getByRole('button', { name: 'REGISTRAR ENTRADA' }));
-        await waitFor(() => expect(safeNotify.error).toHaveBeenCalledWith('Contraseña de edición incorrecta'));
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Contraseña de edición incorrecta'));
         expect(VisitService.checkIn).not.toHaveBeenCalled();
     });
 

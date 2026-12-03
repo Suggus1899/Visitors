@@ -7,7 +7,6 @@ import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
 import { AxiosError } from 'axios';
 import VisitorHistoryModal from './VisitorHistoryModal';
 import toast from 'react-hot-toast';
-import { safeNotify } from '../utils/safeNotify';
 import { BlockVisitorAlert } from './BlockVisitorAlert';
 import { useSoundFeedback } from '../hooks/useSoundFeedback';
 import { useVisitorQuery, useUpdateVisitorMutation } from '../hooks/useVisitQueries';
@@ -130,7 +129,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
     const handleSearch = async () => {
         if (!cedula || cedula.length < 7) {
-            safeNotify.error('Ingrese una cédula válida (7-8 dígitos)');
+            toast.error('Ingrese una cédula válida (7-8 dígitos)');
             return;
         }
         
@@ -194,15 +193,15 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                         id_photo_url: lastVisit.id_photo_url || prev.id_photo_url,
                     }));
                     setVisitAction(lastVisit.action || 'Ninguna');
-                    safeNotify.success('Visitante encontrado con datos de visita previa');
+                    toast.success('Visitante encontrado con datos de visita previa');
                 } else {
-                    safeNotify.success('Visitante encontrado');
+                    toast.success('Visitante encontrado');
                 }
             } else {
-                safeNotify.error('Visitante no encontrado');
+                toast.error('Visitante no encontrado');
             }
         } catch {
-            if (version === lookupVersion.current) safeNotify.error('Error al buscar visitante. Comprueba la conexión y vuelve a intentarlo.');
+            if (version === lookupVersion.current) toast.error('Error al buscar visitante. Comprueba la conexión y vuelve a intentarlo.');
         } finally {
             if (version === lookupVersion.current) setLoading(false);
         }
@@ -210,7 +209,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
     const handleLoadFromPreviousVisit = async () => {
         if (!cedula || cedula.length < 7) {
-            safeNotify.error('Ingrese una cédula válida primero');
+            toast.error('Ingrese una cédula válida primero');
             return;
         }
         
@@ -246,7 +245,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                 }));
                 setVisitAction(lastVisit.action || 'Ninguna');
                 
-                safeNotify.success('Datos de visita previa cargados');
+                toast.success('Datos de visita previa cargados');
             }
             
             // Abrir el modal de historial
@@ -260,7 +259,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
 
     const handleSubmit = async (status: 'active' | 'waiting') => {
         if (!formData.first_name || !formData.last_name || !cedula || !formData.reason.trim()) {
-            safeNotify.error('Complete los campos obligatorios'); return;
+            toast.error('Complete los campos obligatorios'); return;
         }
         setLoading(true);
         try {
@@ -283,7 +282,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
                             ...(isNewIdPhoto && { idPhotoBase64: formData.id_photo_url }),
                         }
                     });
-                    safeNotify.success('Datos del visitante actualizados');
+                    toast.success('Datos del visitante actualizados');
 
             }
 
@@ -312,7 +311,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             });
             setEditPassword('');
             playSuccess();
-            safeNotify.success(status === 'waiting'
+            toast.success(status === 'waiting'
                 ? '¡Visita puesta en espera! Se mantendrá en la lista de pendientes.'
                 : '¡Entrada registrada correctamente!');
             lookupVersion.current++;
@@ -338,7 +337,7 @@ const VisitForm: React.FC<VisitFormProps> = ({ onVisitAdded }) => {
             setEditPassword('');
             const errorData = error.response?.data;
             const backendMessage = errorData?.error?.message || errorData?.message || (err instanceof Error ? err.message : undefined);
-            safeNotify.error(backendMessage || 'Error al registrar la visita. Intente nuevamente.');
+            toast.error(backendMessage || 'Error al registrar la visita. Intente nuevamente.');
             setLoading(false);
         }
     };
