@@ -97,9 +97,10 @@ export default function PrivacyDashboard() {
         setBusy(true); setError(''); setMessage('');
         try {
             await api.patch(`/privacy/subjects/${encodeURIComponent(cedula.trim())}`, { editPassword, ...fields });
-            setMessage('Datos rectificados y cambio auditado.');
             setCorrection({ firstName: '', lastName: '', company: '', jobTitle: '', email: '', phone: '' });
+            // lookupSubject clears messages, so refresh first and announce success afterwards.
             if (canRead) await lookupSubject();
+            setMessage('Datos rectificados y cambio auditado.');
         } catch (cause) {
             setError((cause as { response?: { data?: { error?: { message?: string } } } }).response?.data?.error?.message || 'No se pudieron rectificar los datos.');
         } finally { setEditPassword(''); setBusy(false); }

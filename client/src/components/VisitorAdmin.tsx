@@ -1,7 +1,7 @@
 import { Textarea } from './ui/textarea';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAllVisitorsQuery, useUpdateVisitorMutation, useRecentVisitsQuery } from '../hooks/useVisitQueries';
 import { Ban, CheckCircle, Search, ChevronLeft, ChevronRight, Shield } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -59,6 +59,19 @@ export const VisitorAdmin: React.FC = () => {
     useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(cedulaFilter.length >= 3 ? cedulaFilter : ''), 300); return () => clearTimeout(timer); }, [cedulaFilter]);
     const [editingVisitor, setEditingVisitor] = useState<{ cedula: string; observations: string; isBlocked: boolean } | null>(null);
     const [selectedVisitor, setSelectedVisitor] = useState<Visitor | null>(null);
+    // Stable while the same visitor is open: the modal resets edit mode whenever `visit` changes,
+    // and live visit events re-render this list at any moment.
+    const selectedVisit = useMemo(() => selectedVisitor ? {
+        id: 0,
+        visitor_cedula: selectedVisitor.cedula,
+        reason: 'Perfil de Visitante (Histórico)',
+        status: selectedVisitor.isBlocked ? 'completed' : 'active',
+        Visitor: {
+            ...selectedVisitor,
+            photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/photo?t=${Date.now()}` : undefined,
+            id_photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/id-photo?t=${Date.now()}` : undefined
+        }
+    } as Visit : null, [selectedVisitor]);
     const limit = 20;
 
     const { data, isLoading, isError, refetch } = useAllVisitorsQuery(page, limit, companyFilter || undefined, debouncedSearch || undefined);
@@ -303,17 +316,7 @@ export const VisitorAdmin: React.FC = () => {
             )}
             {/* Visitor Details Modal */}
             <VisitorDetailsModal
-                visit={selectedVisitor ? {
-                    id: 0,
-                    visitor_cedula: selectedVisitor.cedula,
-                    reason: 'Perfil de Visitante (Histórico)',
-                    status: selectedVisitor.isBlocked ? 'completed' : 'active',
-                    Visitor: {
-                        ...selectedVisitor,
-                        photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/photo?t=${new Date().getTime()}` : undefined,
-                        id_photo_url: selectedVisitor.cedula ? `${API_URL}/visitors/${encodeURIComponent(selectedVisitor.cedula)}/id-photo?t=${new Date().getTime()}` : undefined
-                    }
-                } as Visit : null}
+                visit={selectedVisit}
                 isOpen={!!selectedVisitor}
                 onClose={() => setSelectedVisitor(null)}
                 onVisitorUpdated={async () => {
