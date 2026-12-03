@@ -16,7 +16,7 @@ func (a *App) Seed(ctx context.Context) error {
 		return e
 	}
 	defer tx.Rollback(ctx)
-	for _, account := range []struct{ name, role, env string }{{"root", "root", "SEED_ROOT_PASSWORD"}, {"Admin", "admin", "SEED_ADMIN_PASSWORD"}, {"admin", "admin", "SEED_ADMIN_PASSWORD"}, {"operador", "operador", "SEED_OPERADOR_PASSWORD"}, {"guard", "operador", "SEED_GUARD_PASSWORD"}, {"auditor", "auditor", "SEED_AUDITOR_PASSWORD"}, {"demo", "demo", "SEED_DEMO_PASSWORD"}} {
+	for _, account := range []struct{ name, role, env string }{{"root", "root", "SEED_ROOT_PASSWORD"}, {"admin", "admin", "SEED_ADMIN_PASSWORD"}, {"operador", "operador", "SEED_OPERADOR_PASSWORD"}, {"guard", "operador", "SEED_GUARD_PASSWORD"}, {"auditor", "auditor", "SEED_AUDITOR_PASSWORD"}, {"demo", "demo", "SEED_DEMO_PASSWORD"}} {
 		var exists bool
 		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM "Users" WHERE username=$1)`, account.name).Scan(&exists); e != nil {
 			return e
