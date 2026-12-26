@@ -29,12 +29,12 @@ La referencia al remoto `local` describía la copia de trabajo usada al preparar
 | 2 | Privacidad y conservación | P0 | Decisiones pendientes | Plazos de visitantes, fotos, auditoría y respaldos. Decidir sobre el índice HMAC de trigramas. `RETENTION_ENABLED=false` hasta decidir. |
 | 3 | Infraestructura | P0 | Bloqueada | Servidor, hostname, certificado confiable, firewall, IP fija y SMTP. |
 | 4 | Migración y recuperación | P0 si hay base | Bloqueada | Confirmar si existe una base a migrar. Si existe: backup verificado y copia separada. |
-| 5 | Validación del candidato | P0 | Laboratorio integrado aprobado | CI y Containers de `94107f2` aprueban el 20 de octubre: PostgreSQL, Go, cliente, Compose/TLS y cuatro recorridos Playwright. Véase la evidencia actualizada; no equivale a aceptación empresarial. |
+| 5 | Validación del candidato | P0 | Laboratorio previo aprobado | CI y Containers de `94107f2` aprueban el 20 de octubre: PostgreSQL, Go, cliente, Compose/TLS y cuatro recorridos Playwright. Véase la evidencia actualizada; no equivale a aceptación empresarial. |
 | 6 | Piloto y go/no-go | P0 | Pendiente | Usar la plantilla de la sección 5. |
-| 7 | Rendimiento y documentación | P1 | Parcial | Guía Linux y evidencia actualizadas. Carga completa y flujo de respaldo de 2 GiB pendientes del runner dedicado; las métricas anteriores son históricas. |
+| 7 | Rendimiento y documentación | P1 | Parcial | Guía Linux y evidencia actualizadas. Repetición con Vue y flujo de respaldo de 2 GiB pendientes del runner dedicado; las métricas anteriores son históricas. |
 | 8 | Operación continua | P1 | Pendiente | Asignar responsables de respaldos, claves, actualizaciones e incidentes. |
 
-## 3. Validación técnica
+## 3. Validación técnica histórica anterior a Vue
 
 Entorno local: Windows, Go 1.27.2 con CGO, PostgreSQL 18.4, Mailpit como binario local, Node 25.8.2, pnpm 12.4.2 y Next.js 16.4.1.
 
@@ -64,6 +64,29 @@ Hallazgos:
 No ejecutado: Docker/Compose, Nginx con TLS en `https://localhost:8443`, Playwright E2E (Chromium), SMTP real y CI en GitHub Actions para el commit publicado.
 
 ## 4. Rendimiento y documentación (fase 7)
+
+### Candidato Vue y Vite
+
+Medición local del build del 26 de diciembre de 2026. Se suman los archivos JavaScript únicos del punto de entrada y de la ruta, siguiendo sus importaciones estáticas en el manifiesto de Vite. Cada archivo se comprime por separado con gzip. Se excluyen CSS, imágenes y módulos cargados bajo demanda. Los valores describen la transferencia inicial aproximada y cambian con cada build.
+
+Se puede repetir con `pnpm --dir client build:client` y `node client/scripts/measure-bundle.mjs`.
+
+| Ruta | JavaScript sin comprimir | gzip |
+|---|---:|---:|
+| `/` | 532,4 KiB | 178,5 KiB |
+| `/admin` | 403,2 KiB | 142,2 KiB |
+| `/audit` | 478,9 KiB | 168,7 KiB |
+| `/privacy` | 287,0 KiB | 99,9 KiB |
+| `/root` | 338,3 KiB | 117,8 KiB |
+| `/change-password` | 328,9 KiB | 115,8 KiB |
+| `/login` | 283,5 KiB | 100,2 KiB |
+| `/forgot-password` | 279,5 KiB | 98,4 KiB |
+| `/reset-password` | 280,4 KiB | 98,9 KiB |
+| `/auth/renew` | 246,9 KiB | 87,2 KiB |
+
+El calendario, los gráficos y las exportaciones conservan importaciones diferidas. La aceptación del despliegue con Nginx y contenedores requiere ejecutar el flujo integrado en Linux.
+
+### Medición histórica de Next.js
 
 Los exportadores pesados se cargan bajo demanda: ExcelJS (unos 935 KB sin comprimir) y jsPDF con autoTable (unos 450 KB) no aparecen en los manifiestos de ruta. Solo se cargan al exportar (`VisitsTable.tsx`, `CalendarView.tsx`, `statistics/pdfExport.ts`).
 

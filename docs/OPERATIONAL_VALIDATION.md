@@ -1,8 +1,16 @@
 # Validación operativa de laboratorio
 
-LogMaster se prepara en `main` para Linux con contenedores. Los ensayos utilizan bases, credenciales, correo y visitantes ficticios; no se instaló Docker en el equipo Windows ni se modificaron sus bases o respaldos anteriores. La retención de información personal permanece desactivada.
+Este registro conserva ensayos de las revisiones indicadas. El frontend Vue de `feat/vue-migration` requiere una nueva ejecución integrada en Linux. Los ensayos utilizan bases, credenciales, correo y visitantes ficticios; no se instaló Docker en el equipo Windows ni se modificaron sus bases o respaldos anteriores. La retención de información personal permanece desactivada.
 
-**Alcance de la evidencia:** la integración de la remediación se verificó en Linux sobre `94107f2` el 20 de octubre de 2026. El commit `79952e4` también pasó CI y Containers el 31 de octubre de 2026. La carga completa del arnés actualizado y la prueba de flujo de 2 GiB siguen pendientes del runner dedicado. Las métricas de rendimiento del 12 de octubre y anteriores se conservan como evidencia histórica y no aceptan el rendimiento del estado actual.
+**Alcance de la evidencia:** la integración de la remediación se verificó en Linux sobre `94107f2` el 20 de octubre de 2026. El commit `79952e4` también pasó CI y Containers el 31 de octubre de 2026. El apartado «Carga completa aprobada antes del retiro» documenta el ensayo de `bc1d441`. Quedan pendientes la repetición con Vue y el flujo independiente de 2 GiB. Las métricas de rendimiento del 12 de octubre y anteriores se conservan como evidencia histórica y no aceptan el rendimiento del estado actual.
+
+## Candidato Vue en Windows — 26 de diciembre de 2026
+
+La instalación congelada con pnpm 12.30.1, los tipos, ESLint, el build y 158 pruebas en 34 archivos de Vitest aprobaron con Node 22. Las pruebas Go con `-race -p 1` se ejecutaron con CGO habilitado y bases PostgreSQL 19 independientes. La primera pasada omitió el servicio de correo y falló la prueba de recuperación. Esa prueba aprobó al repetirla con un servidor SMTP y una bandeja de prueba locales. El resto de los paquetes aprobó en la primera pasada.
+
+Se ejecutaron seis recorridos Playwright contra Go real y una instancia desechable de PostgreSQL 19. El acceso HTTPS se proporcionó mediante un proxy local y el correo mediante un servidor SMTP de prueba. La prueba de carga de cinco sesiones se omitió porque requiere el laboratorio dedicado. La conexión al servicio PostgreSQL instalado se comprobó con una consulta de solo lectura. Sus bases existentes quedaron intactas.
+
+Docker no estaba disponible para ejecutar `deploy/scripts/smoke.sh`. Quedan pendientes la imagen con usuario restringido, Nginx y Compose sobre PostgreSQL 16, así como la carga del candidato en Linux. La auditoría de producción no informó vulnerabilidades de nivel moderado o superior y registró una de nivel bajo.
 
 ## Verificación local de correcciones y dependencias — 31 de octubre de 2026
 
@@ -20,7 +28,7 @@ La revisión se hizo sobre `main` partiendo de `17b90fa`; los cambios se publica
 | [Containers de GitHub Actions](https://github.com/Suggus1899/Visitors/actions/runs/41172665444) | Aprobado: instalación, HTTPS, persistencia, timers, adopción de esquema anterior, recorrido Playwright, generación de imágenes y regresión pequeña de carga API |
 | Ejecución local de PostgreSQL, `-race`, Compose/Containers y Playwright | No realizada en Windows: CGO está desactivado y este equipo no tiene Docker. Las ejecuciones de CI/Containers anteriores cubren esas comprobaciones en Linux |
 
-Se corrigió la carrera del guardado de tokens de recuperación después de una edición de cuenta, se retiró el envío externo del nombre como avatar de respaldo, se completó la búsqueda/paginación de privacidad y se atendieron fallos del formulario, progreso, historial, limpieza de pruebas y parada systemd. La aceptación de carga completa y el flujo de respaldo de 2 GiB siguen sujetos al runner Linux `logmaster-load`.
+Se corrigió la carrera del guardado de tokens de recuperación después de una edición de cuenta, se retiró el envío externo del nombre como avatar de respaldo, se completó la búsqueda/paginación de privacidad y se atendieron fallos del formulario, progreso, historial, limpieza de pruebas y parada systemd. La aceptación de carga del candidato y el flujo de respaldo de 2 GiB siguen sujetos al runner Linux `logmaster-load`.
 
 Las versiones mayores que aparecen como disponibles en `pnpm outdated` quedan para una actualización coordinada: Vite 8/Vitest 5, TypeScript 7, jsdom 30 y `@vitejs/plugin-react` 6 cambian la línea de herramientas fijada. ESLint 9.39.5 está marcado como no soportado por npm y la versión usada de `eslint-plugin-react` solo declara compatibilidad hasta ESLint 9; su migración debe actualizar el plugin compatible en conjunto.
 
@@ -34,7 +42,7 @@ Referencia evaluada: [94107f2](https://github.com/Suggus1899/Visitors/commit/941
 | [Containers](https://github.com/Suggus1899/Visitors/actions/runs/39499158174) | Instalación vacía, cuentas y privilegios separados, HTTPS, logs sin identificadores de prueba, persistencia tras recreación, respaldo cifrado, restauración, revocación de sesiones, timers adelantados y adopción del esquema anterior ficticio. Incluye cuatro recorridos de navegador y una carga pequeña de 100 visitantes/1.000 visitas únicamente sobre la API. |
 | Restauración rechazada | El CLI devuelve error ante un root inexistente y el smoke verifica que no cambie `tokenVersion` en la fuente. La restauración válida posterior y las migraciones repetidas también aprueban. Las pruebas Go cubren la reversión ante fallos de revocación/auditoría. |
 | Navegador | Cámara HTTPS, fotografías autenticadas, consentimiento, espera/admisión/salida temporal/reingreso/cierre, recuperación Mailpit, roles, SSE, rechazo de IP falsificada y descarga real de PDF/Excel. El quinto caso, carga de cinco navegadores, queda omitido deliberadamente fuera del laboratorio completo. |
-| Carga completa y archivo de 2 GiB | No ejecutados en este bloque. Mantener abiertas la aceptación de escala, latencias y recursos del arnés actual. |
+| Carga completa y archivo de 2 GiB | Carga aprobada en `bc1d441` con datos ficticios. El flujo independiente de 2 GiB y la validación del nuevo frontend quedan pendientes. |
 
 La primera ejecución detectó una variable de error sombreada en el CLI de restauración: una operación rechazada podía imprimir éxito. Se corrigió su propagación y se reforzó el smoke. CI también detectó dos avisos altos en `follow-redirects` 1.16.0; el lockfile se actualizó exclusivamente a 1.16.1 y la auditoría posterior aprobó. El recorrido de cámara se actualizó para localizar el botón por su nombre accesible. La limpieza de Containers incluye los servicios del perfil `ops`.
 

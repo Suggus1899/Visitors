@@ -1,6 +1,21 @@
 # LogMaster — control integral de visitantes
 
-Aplicación para Industrias de Alimentos el Trébol: registro, consentimiento y fotografías; espera, admisión, salida temporal, reingreso y cierre; administración, auditoría y exportaciones PDF/Excel. El backend vigente utiliza Go, Chi, pgx, sqlc y Goose sobre PostgreSQL 16. El cliente utiliza Next.js App Router, React 19, TypeScript, HeroUI 3 y Tailwind CSS 4. Next.js sirve la interfaz y actúa como BFF del navegador: las sesiones se guardan en cookies HttpOnly, y la API Go permanece en la red privada.
+Aplicación para Industrias de Alimentos el Trébol: registro, consentimiento y fotografías; espera, admisión, salida temporal, reingreso y cierre; administración, auditoría y exportaciones PDF/Excel. La aplicación utiliza un cliente Vue, un intermediario Node y una API Go privada sobre PostgreSQL. El Node BFF gestiona las sesiones con cookies HttpOnly y transmite las solicitudes autorizadas a Go.
+
+## Tecnologías
+
+| Área | Tecnologías |
+|---|---|
+| Cliente web | Vue 3.5, Vue Router 4, TypeScript 5.9 y TanStack Vue Query 5 |
+| Interfaz | Tailwind CSS 4, Reka UI, Lucide Vue Next y Vue Sonner |
+| Construcción | Vite 7, PostCSS, Node.js 22 y pnpm 12.30.1 |
+| Componentes de la aplicación | Axios, date-fns, Chart.js con vue-chartjs, ExcelJS, jsPDF y jsPDF AutoTable |
+| Intermediario web (BFF) | Node.js 22 con `node:http` y `fetch` nativos, sin dependencias de ejecución adicionales para el servidor |
+| API y datos | Go 1.27, Chi, pgx, sqlc, Goose y PostgreSQL 16 |
+| Proxy e infraestructura | Nginx para TLS y Docker Compose |
+| Pruebas y calidad | Vitest, Playwright, ESLint, vue-tsc y pruebas Go con `-race` |
+
+El cliente es una SPA. Vite compila los archivos estáticos y el BFF de Node sirve el cliente y media las llamadas autenticadas a la API de Go. PostgreSQL mantiene los datos de la aplicación.
 
 ## Laboratorio reproducible en Linux
 
@@ -23,7 +38,7 @@ PostgreSQL, API y Mailpit no publican puertos en la configuración normal. El ov
 ## Comprobaciones
 
 ```sh
-pnpm install --frozen-lockfile       # pnpm 12.4.2; Node.js 22
+pnpm install --frozen-lockfile       # pnpm 12.30.1; Node.js 22
 pnpm test                           # Go sin integración y cliente
 pnpm typecheck:client
 pnpm --dir client run lint
@@ -35,7 +50,7 @@ pnpm exec playwright test            # recorrido sobre Compose
 
 CI ejecuta PostgreSQL/Mailpit independientes, Go con `-race`, sqlc, govulncheck, tipos, lint, pruebas y build. Containers comprueba persistencia, respaldo/restauración aislada, timers adelantados, navegador HTTPS y carga pequeña; publica las imágenes verificadas como artefacto `logmaster-images` durante siete días.
 
-Para desarrollo de la interfaz, `pnpm --dir client dev` inicia Next.js con HTTPS local en `https://localhost:5173`. El BFF necesita la API Go accesible en `http://127.0.0.1:3000`; Compose es el entorno recomendado para el recorrido integrado. `pnpm --dir client run build` genera la salida standalone que utiliza la imagen de frontend.
+Para desarrollar la interfaz, ejecuta `pnpm --dir client dev` y abre `https://127.0.0.1:5173`. El BFF espera la API Go en `http://127.0.0.1:3000`. Para otro origen, configura `APP_URL` y ajusta los orígenes permitidos en Go. El comando `pnpm --dir client run build` genera `client/dist/` y `client/server.js`. En producción, Nginx termina TLS y reenvía al puerto 3000 del contenedor frontend.
 
 El workflow manual **Full laboratory load** genera 100.000 visitantes y 1.000.000 de visitas ficticios, abre 50 sesiones, calienta dos minutos y mide quince. Requiere un runner propio con etiquetas `self-hosted, linux, x64, logmaster-load`, al menos 4 vCPU, 16 GiB de RAM y 512 GiB libres tanto en el workspace como en Docker. Publica hardware, recursos, latencias y respaldo/restauración. Un objetivo incumplido hace fallar el job. Los resultados completos publicados corresponden a commits anteriores; la carga extendida actual debe ejecutarse en ese runner antes de aceptar la etapa.
 

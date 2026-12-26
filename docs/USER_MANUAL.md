@@ -1,6 +1,6 @@
 # Manual de Usuario — LogMaster (Sistema de Gestión de Visitantes)
 
-Versión de la interfaz web Next.js/Go — 2026
+Versión de la interfaz web Vue/Go — 2026
 
 ---
 
@@ -524,4 +524,4 @@ Si encuentra un error o necesita ayuda:
 3. **Consultar**: `docs/` para documentacion detallada
 
 ---
-*Actualizado el 19 de octubre de 2026 — LogMaster con Next.js y backend Go.*
+*Actualizado el 26 de diciembre de 2026 — LogMaster con Vue y backend Go.*

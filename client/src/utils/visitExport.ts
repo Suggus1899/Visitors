@@ -1,7 +1,6 @@
-import ExcelJS from 'exceljs';
 import autoTable from 'jspdf-autotable';
 import type { Visit } from '../types';
-import type { Filters } from '../components/admin/VisitsTable';
+import type { Filters } from '../components/admin/visitTable';
 import { createReportPDF, finishReportPDF, formatReportDate, excelReportDate, REPORT_COLOR, REPORT_MARGINS } from './reportExport';
 
 import { VISIT_STATUS_LABELS, visitReportRow } from './visitReport';
@@ -35,7 +34,8 @@ export function buildVisitsPDF(visits: Visit[], filters: Filters, username = 'Si
     return doc;
 }
 
-export function buildVisitsWorkbook(visits: Visit[], filters: Filters, username = 'Sistema', generatedAt = new Date()) {
+export async function buildVisitsWorkbook(visits: Visit[], filters: Filters, username = 'Sistema', generatedAt = new Date()) {
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     workbook.creator = username; workbook.created = generatedAt; workbook.modified = generatedAt;
     workbook.title = 'LogMaster · Reporte de visitas';

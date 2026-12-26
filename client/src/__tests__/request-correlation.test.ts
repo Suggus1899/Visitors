@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('server-only', () => ({}));
-
-import { clientRequestHeaders, safeRequestId } from '../server/auth-cookies';
+import { describe, expect, it } from 'vitest';
+import { clientRequestHeaders, safeRequestId } from '../../server/auth-cookies';
 
 describe('request correlation headers', () => {
   it('forwards only a proxy-shaped correlation id', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeReturnTo } from '../app/auth/renew/safe-return-to';
+import { safeReturnTo } from '../utils/safeReturnTo';
 
 describe('safeReturnTo', () => {
   it('preserves local paths and queries but drops fragments', () => {

@@ -44,7 +44,11 @@ const tableStyles = {
   rowPageBreak: 'avoid' as const,
 };
 
-export async function downloadChartPDF(chartRef: React.RefObject<Chart | null>, filename: string, title: string, data: { labels: string[]; values: number[] }, reasons?: ReasonData[], period = 'Período seleccionado') {
+export interface ChartRefLike<T extends Chart = Chart> {
+  readonly current: T | null;
+}
+
+export async function downloadChartPDF(chartRef: ChartRefLike, filename: string, title: string, data: { labels: string[]; values: number[] }, reasons?: ReasonData[], period = 'Período seleccionado') {
   const [{ default: autoTable }, { createReportPDF, finishReportPDF }] = await Promise.all([import('jspdf-autotable'), import('../../utils/reportExport')]);
   const generatedAt = new Date();
   const total = data.values.reduce((a, b) => a + b, 0);
@@ -60,7 +64,7 @@ export async function downloadChartPDF(chartRef: React.RefObject<Chart | null>, 
   doc.save(`${filename}-${reportFileDate(generatedAt)}.pdf`);
 }
 
-export async function downloadMonthlyPDF(report: MonthlyReportData, pieChartRef: React.RefObject<Chart | null>, month: number, year: number) {
+export async function downloadMonthlyPDF(report: MonthlyReportData, pieChartRef: ChartRefLike, month: number, year: number) {
   const [{ default: autoTable }, { createReportPDF, finishReportPDF }] = await Promise.all([import('jspdf-autotable'), import('../../utils/reportExport')]);
   const generatedAt = new Date();
   const title = 'Reporte mensual de visitas';

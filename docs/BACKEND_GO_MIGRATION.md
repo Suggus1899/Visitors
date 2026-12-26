@@ -2,7 +2,7 @@
 
 > Registro histórico del ensayo del 9 de octubre. Los comandos de Windows, restricciones de restauración y mediciones de esa fecha se conservan como evidencia de ese estado. El backend Node y sus comandos se retiraron del árbol vigente después de verificar compatibilidad, adopción, restauración y carga; su referencia es `backup/node-before-retirement-2026-10-10`. La instalación y recuperación vigentes se describen en [OPERATIONS](OPERATIONS.md); la preparación actual usa contenedores Linux y no recrea Visitors-local.
 
-> Actualización del 10 de octubre: la interfaz vigente ahora usa Next.js App Router, React 19 y HeroUI 3. Este informe sigue siendo el registro histórico de la migración del backend; consulta [README](../README.md), [arquitectura](ARCHITECTURE.md) y [seguridad](SECURITY.md) para el stack frontend actual.
+> La interfaz vigente usa Vue 3.5, Vite 7 y un BFF de Node 22. Las mediciones de este informe corresponden al proceso histórico de migración del backend a Go.
 
 Referencia de partida: commit 3e3917e, versión integral restaurada. Entrega directamente en `main`, por indicación del usuario. Su referencia anterior se conserva en `backup/main-before-go-2026-10-09`.
 

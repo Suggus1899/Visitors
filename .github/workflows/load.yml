@@ -40,7 +40,7 @@ jobs:
           export TMPDIR="$RUNNER_TEMP"
           LOGMASTER_LARGE_BACKUP_TEST=true LOGMASTER_DB_TEST=false go test -race -v -timeout 30m ./internal/backup -run '^TestMultiGiBArchiveStreaming$' -count=1 | tee "$LOGMASTER_RESULTS/backup-stream-2gib.log"
       - uses: pnpm/action-setup@v4
-        with: {version: 12.4.2}
+        with: {version: 12.30.1}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: pnpm}
       - name: Install browser test tooling

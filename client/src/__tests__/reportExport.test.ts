@@ -22,7 +22,7 @@ describe('real PDF and Excel exports', () => {
   it('round-trips all rows, real dates, filters and printable/frozen headers through XLSX', async () => {
     const visits = Array.from({ length: 130 }, (_, i) => visit(i + 1));
     visits[0] = visit(1, { reason: '=HYPERLINK("https://example.invalid", "texto")', status: 'waiting' });
-    const buffer = await buildVisitsWorkbook(visits, { ...filters, company: 'Empresa de prueba' }, 'Operador ficticio').xlsx.writeBuffer();
+    const buffer = await (await buildVisitsWorkbook(visits, { ...filters, company: 'Empresa de prueba' }, 'Operador ficticio')).xlsx.writeBuffer();
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer);
     const sheet = workbook.getWorksheet('Visitas')!;
@@ -60,7 +60,7 @@ describe('real PDF and Excel exports', () => {
     const anonymous = visit(1, { visitor_cedula: null, reason: 'PRIVATEPURPOSE', host_person: 'PRIVATEHOST',
       Visitor: { cedula: 'PRIVATEID', first_name: 'PRIVATENAME', last_name: 'PRIVATEFAMILY', company: 'PRIVATECOMPANY' } });
     const pdf = buildVisitsPDF([anonymous], filters).output();
-    const buffer = await buildVisitsWorkbook([anonymous], filters).xlsx.writeBuffer();
+    const buffer = await (await buildVisitsWorkbook([anonymous], filters)).xlsx.writeBuffer();
     const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(buffer);
     const cells = JSON.stringify(workbook.getWorksheet('Visitas')!.getSheetValues());
     expect(pdf + cells).not.toContain('PRIVATE');

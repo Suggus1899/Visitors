@@ -20,8 +20,8 @@ export interface AuditLog {
   userId: number;
   username: string;
   action: string;
-  entityType: string;
+  entity: string;
   entityId: string;
-  details: string;
+  details: string | null;
   createdAt: string;
 }

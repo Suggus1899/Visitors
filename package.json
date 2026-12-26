@@ -20,7 +20,7 @@
     "local:prepare": "docker compose --profile test build && docker compose --profile test up -d --wait postgres mailpit && docker compose run --rm ops migrate && docker compose -f compose.yaml -f deploy/compose.admin.yaml run --rm ops ops roles --runtime-password-file /run/secrets/runtime_db_password --backup-password-file /run/secrets/backup_db_password --apply --confirm-target postgres:5432/logmaster_pilot && docker compose run --rm ops seed",
     "local:start": "docker compose --profile test up -d --wait",
     "test:integration": "sh deploy/scripts/smoke.sh && pnpm exec playwright test",
-    "typecheck:client": "pnpm --dir client exec tsc --noEmit"
+    "typecheck:client": "pnpm --dir client run typecheck"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
@@ -29,5 +29,5 @@
   },
   "author": "Gustavo Colina (@Suggus1899)",
   "license": "UNLICENSED",
-  "packageManager": "pnpm@12.4.2"
+  "packageManager": "pnpm@12.30.1"
 }

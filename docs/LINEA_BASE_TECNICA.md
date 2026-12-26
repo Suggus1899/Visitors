@@ -1,14 +1,14 @@
-# LogMaster · Línea base técnica antes de la refactorización
+# LogMaster · Línea base técnica de la migración a Vue
 
 Referencia para desarrollar, mantener y verificar el sistema de control de acceso de visitantes.
 
 | Dato | Referencia |
 | --- | --- |
-| Fecha de corte | 10 de noviembre de 2026, America/Caracas |
-| Checkout | main |
-| Revisión del código | b760bc84a8a7a2b2d1527f8bd086f1137aa4597d |
+| Fecha de corte | 26 de diciembre de 2026, America/Caracas |
+| Checkout | feat/vue-migration |
+| Revisión del código | 30eb396 y cambios locales de la migración |
 | Alcance | Repositorio y laboratorio reproducible con datos ficticios |
-| Propósito | Comparar una futura rama de refactorización con el comportamiento vigente |
+| Propósito | Documentar el frontend migrado y distinguir la evidencia histórica de las comprobaciones del candidato |
 
 ## 1. Alcance y fuentes
 
@@ -18,12 +18,12 @@ Las guías de [API](API.md), [arquitectura](ARCHITECTURE.md), [seguridad](SECURI
 
 ## 2. Arquitectura y límites de responsabilidad
 
-LogMaster tiene una API de dominio en Go, un frontend Next.js y PostgreSQL. Next.js sirve las vistas y actúa como BFF, el backend para el frontend que media entre el navegador y la API privada. El repositorio contiene también un CLI de mantenimiento y un arnés de laboratorio. Node.js ejecuta Next.js y sus herramientas. El servidor Express anterior fue retirado. Los fixtures conservan contratos y formatos previos para verificar compatibilidad.
+LogMaster combina una API Go, PostgreSQL y una aplicación Vue 3.5 compilada con Vite 7. Un servidor Node 22 sirve los archivos estáticos y actúa como BFF entre el navegador y la API privada. El repositorio contiene también una CLI de mantenimiento y un arnés de laboratorio.
 
     Navegador
         │ HTTPS, cookies, imágenes y eventos
         ▼
-    Nginx ── HTTP interno ── Next.js (SSR y BFF)
+    Nginx ── HTTP interno ── Node 22 (SPA y BFF)
                                 │ Bearer entre servidores
                                 ▼
                            API Go / Chi ── pgx ── PostgreSQL
@@ -36,20 +36,20 @@ LogMaster tiene una API de dominio en Go, un frontend Next.js y PostgreSQL. Next
 
 | Frontera | Responsabilidad y fuente |
 | --- | --- |
-| Navegador / Next.js | Interfaz, navegación, caché de consultas, captura y archivos. [Cliente](../client/package.json) |
-| Next.js / Go | SSR consulta sesión. El BFF valida origen de escrituras y transporta JSON, binarios y SSE (eventos del servidor). [BFF](../client/src/app/api/v1/%5B...path%5D/route.ts) |
+| Navegador / Vue | Interfaz, navegación, caché de consultas, captura y archivos. [Cliente](../client/package.json) |
+| Node / Go | El servidor consulta la sesión antes de entregar el HTML. El BFF valida origen de escrituras y transporta JSON, binarios y SSE (eventos del servidor). [BFF](../client/server/bff.ts) |
 | Go / PostgreSQL | Go decide permisos y reglas. PostgreSQL persiste datos y aplica restricciones, bloqueos e integridad transaccional. [Router](../server-go/internal/httpapi/app.go#L267) · [SQL](../server-go/db/queries.sql) |
 | Aplicación / mantenimiento | Cuenta runtime de privilegios limitados. Adopción, migración, permisos y restauración usan comandos y configuración separados. [CLI](../server-go/cmd/logmaster/operations.go) |
 | Correo y ensayos | Mailpit captura correo ficticio. Generador y base desechable se activan para ensayos específicos. [Compose](../compose.yaml) · [Carga](../deploy/compose.load.yaml) |
 
 | Capa | Versiones de la revisión |
 | --- | --- |
-| Web | Next.js 16.4.5, App Router y salida standalone. React 19.3.1, TypeScript 5.9, HeroUI 3.2.7, Tailwind CSS 4.3 y TanStack Query 5. |
-| Herramientas JS | Node 22 en imagen y CI, pnpm 12.4.2, Playwright 1.64.1, Vite 7.3.7 y Vitest 4.1.12 para pruebas. |
+| Web | Vue 3.5, Vue Router 4, TypeScript 5.9, Reka UI, Tailwind CSS 4.3 y TanStack Vue Query 5. |
+| Herramientas JS | Node 22 en imagen y CI, pnpm 12.30.1, Playwright 1.64.1, Vite 7.3.7 y Vitest 4.1.12 para pruebas. |
 | API | Go 1.27, toolchain 1.27.4. Chi v5, pgx v5, Goose v3, JWT v5, go-mail y age. sqlc genera los bindings SQL. |
 | Infraestructura | PostgreSQL 16 Bookworm, Nginx 1.28 Alpine y Mailpit 1.31.4. Imágenes base fijadas por digest. |
 
-Valores exactos en [cliente](../client/package.json), [Go](../server-go/go.mod), [workspace](../package.json), [lockfile](../pnpm-lock.yaml) y Dockerfiles de [Next](../client/Dockerfile), [Go](../server-go/Dockerfile) y [Nginx](../deploy/nginx.Dockerfile).
+Valores exactos en [cliente](../client/package.json), [Go](../server-go/go.mod), [workspace](../package.json), [lockfile](../pnpm-lock.yaml) y Dockerfiles de [Node](../client/Dockerfile), [Go](../server-go/Dockerfile) y [Nginx](../deploy/nginx.Dockerfile).
 
 ## 3. Operación y reglas del dominio
 
@@ -99,15 +99,15 @@ Demo usa la vista guiada de operación. Las escrituras del dominio se reservan a
 | /privacy | Solicitudes ARCO y consulta del titular según rol. operador, admin, auditor y root. |
 | /root | Cuentas, roles y auditoría de administración. root. |
 | /change-password | Cambio propio, incluido el flujo obligatorio para sesiones restringidas. |
-| /health | Salud de Next.js. /api/v1/health llega a Go y comprueba PostgreSQL. |
+| /health | Salud de Node. /api/v1/health llega a Go y comprueba PostgreSQL. |
 
-El layout global entrega el usuario inicial a los proveedores de tema, autenticación y consultas. Las páginas protegidas llaman a requireUser en SSR. readCurrentUser usa la caché de React del render y consulta /auth/session con no-store. La renovación y el cierre actualizan o limpian sesión, caché y eventos. [Sesión SSR](../client/src/server/session.ts) · [Proveedores](../client/src/app/providers.tsx) · [Rutas](../client/src/app)
+El BFF valida la sesión con Go y redirige con HTTP 302 antes de servir rutas privadas. Inyecta el tema y el usuario en un bloque JSON escapado. Vue Router aplica los mismos permisos en la navegación interna. La renovación recarga el documento para inicializar la sesión y el cierre vacía la caché. [Sesión](../client/server/session.ts) · [Inicio](../client/src/main.ts) · [Rutas](../client/src/router/index.ts)
 
-- Los servicios usan /api/v1 del mismo origen. TanStack Query mantiene caché e invalida listas tras mutaciones y eventos. El hook SSE reintenta, renueva ante 401 y aborta al salir. Las listas recurren a sondeo cada 15 segundos si se pierde la conexión. [Eventos](../client/src/hooks/useVisitEvents.ts) · [Operación](../client/src/App.tsx)
-- Login, refresh y logout tienen rutas BFF propias. Next guarda acceso y renovación en cookies Secure, HttpOnly y SameSite=Lax. El navegador recibe el usuario y la API privada recibe el Bearer. [Cookies](../client/src/server/auth-cookies.ts)
-- Las fotografías remotas se solicitan como binarios autenticados y usan URLs temporales de Blob que se revocan. El cliente limita la lectura de archivos y el avatar de respaldo es local. La cámara necesita permisos y un contexto seguro, provisto por HTTPS en laboratorio. [Imagen autenticada](../client/src/components/AuthenticatedImage.tsx) · [Captura](../client/src/components/PhotoCapture.tsx)
-- Administración carga paneles al abrirlos y ExcelJS/jsPDF al exportar. La API entrega una instantánea y el cliente produce el archivo con filtros y orden. El flujo es cancelable. Los límites son 2.000 visitas para PDF y 20.000 para XLSX. El PDF de calendario comparte el límite de PDF. Go genera el CSV de auditoría. [Administración](../client/src/components/AdminDashboard.tsx) · [Exportación](../client/src/components/admin/VisitsTable.tsx)
-- Calendario y reportes usan America/Caracas. El calendario agrupa por día y obtiene detalle paginado. La prueba de navegador comprueba descargas reales y carga diferida. [Calendario](../client/src/components/admin/CalendarView.tsx) · [Navegador](../tests/browser/operations.spec.ts)
+- Los servicios usan /api/v1 del mismo origen. TanStack Query mantiene caché e invalida listas tras mutaciones y eventos. El composable SSE reintenta, renueva ante 401 y aborta al salir. Las listas recurren a sondeo cada 15 segundos si se pierde la conexión. [Eventos](../client/src/composables/useVisitEvents.ts) · [Operación](../client/src/views/OperationsView.vue)
+- Login, refresh y logout tienen rutas BFF propias. Node guarda acceso y renovación en cookies Secure, HttpOnly y SameSite=Lax. El navegador recibe el usuario y la API privada recibe el Bearer. [Cookies](../client/server/auth-cookies.ts)
+- Las fotografías remotas se solicitan como binarios autenticados y usan URLs temporales de Blob que se revocan. El cliente limita la lectura de archivos y el avatar de respaldo es local. La cámara necesita permisos y un contexto seguro, provisto por HTTPS en laboratorio. [Imagen autenticada](../client/src/components/AuthenticatedImage.vue) · [Captura](../client/src/components/PhotoCapture.vue)
+- Administración carga paneles al abrirlos y ExcelJS/jsPDF al exportar. La API entrega una instantánea y el cliente produce el archivo con filtros y orden. El flujo es cancelable. Los límites son 2.000 visitas para PDF y 20.000 para XLSX. El PDF de calendario comparte el límite de PDF. Go genera el CSV de auditoría. [Administración](../client/src/components/AdminDashboard.vue) · [Exportación](../client/src/components/admin/VisitsTable.vue)
+- Calendario y reportes usan America/Caracas. El calendario agrupa por día y obtiene detalle paginado. La prueba de navegador comprueba descargas reales y carga diferida. [Calendario](../client/src/components/admin/CalendarView.vue) · [Navegador](../tests/browser/operations.spec.ts)
 
 ## 5. Backend, contratos y tiempo real
 
@@ -200,7 +200,7 @@ La inicialización de roles corre sobre un volumen nuevo. Con volúmenes existen
 
 | Control | Comportamiento de referencia |
 | --- | --- |
-| Sesión | Next usa cookies seguras por host. Go consulta la cuenta actual y su tokenVersion, verifica rol y cambio obligatorio y revoca sesiones tras cambios de contraseña, logout y restauración. |
+| Sesión | Node usa cookies seguras por host. Go consulta la cuenta actual y su tokenVersion, verifica rol y cambio obligatorio y revoca sesiones tras cambios de contraseña, logout y restauración. |
 | Duración | Acceso predeterminado de 15 minutos y renovación predeterminada de 7 días. La sesión tiene máximo absoluto de siete días desde el inicio. Refresh usa secreto independiente. |
 | Contraseña | Mínimo 12 caracteres y máximo 72 bytes UTF-8 para bcrypt, con mayúscula, minúscula, número y símbolo. Se verifican formatos históricos. Los cambios de perfil sensibles exigen contraseña adicional. |
 | Recuperación | Respuesta genérica, token aleatorio con hash, vencimiento de 15 minutos y consumo único. La actualización de cuenta invalida un reset pendiente. El correo del laboratorio se queda en Mailpit. |
@@ -222,33 +222,33 @@ La retención automática permanece desactivada en el laboratorio. Habilitada, s
 | --- | --- | --- |
 | postgres | PostgreSQL 16 | Base piloto, puerto interno 5432, volumen postgres y healthcheck pg_isready. |
 | api | Binario Go en imagen con utilidades PostgreSQL 16 | Cuenta runtime, comprueba base y esquema con logmaster check. Sin publicación base al host. |
-| frontend | Next.js standalone sobre Node 22 | SSR y BFF, puerto interno 3000 y dirección fija del proxy de confianza. Depende de API saludable. |
-| web | Nginx 1.28 | TLS y proxy hacia Next. Publicación por defecto 127.0.0.1:8443. Depende de frontend saludable. |
+| frontend | Node 22 | SPA y BFF, puerto interno 3000 y dirección fija del proxy de confianza. Depende de API saludable. |
+| web | Nginx 1.28 | TLS y proxy hacia Node. Publicación por defecto 127.0.0.1:8443. Depende de frontend saludable. |
 | mailpit | Mailpit 1.31.4 | Perfil test. Captura SMTP en red Compose, con interfaz de diagnóstico en el override de pruebas. |
 | ops | Misma imagen Go, configuración de mantenimiento | Perfil ops. Migración, permisos, revisión y restauración. |
 | backup | Misma imagen Go, cuenta de solo lectura | Perfil ops. Ejecuta backup-daily y conserva metadatos/contraseñas en volúmenes separados. |
 | postgres-restore | PostgreSQL 16 | Perfil ops. Base desechable y volumen restore separado. |
 | lab | Binario Go de carga | Override load. Genera datos ficticios y ejercita API o la cadena completa según escenario. |
 
-La red bridge backend usa una subred configurable. Next tiene IP fija por LOGMASTER_PROXY_IP. Esa IP debe coincidir con la lista de confianza de Go. Los puertos diagnósticos de PostgreSQL (55432), API (3000) y Mailpit (8025) se publican solo en loopback al usar compose.test.yaml. La configuración base publica HTTPS. El proxy permite TLS 1.2 y 1.3, limita el cuerpo a 5 MiB y desactiva buffering de SSE. Nginx, Next y Go usan usuarios dedicados, raíz de contenedor de solo lectura, tmpfs, capacidades retiradas y no-new-privileges. La rotación de logs Compose mantiene hasta tres archivos de 10 MB por servicio configurado. [Compose](../compose.yaml) · [Override de pruebas](../deploy/compose.test.yaml) · [Nginx global](../deploy/nginx.conf) · [Sitio Nginx](../client/nginx.conf)
+La red bridge backend usa una subred configurable. Node tiene IP fija por LOGMASTER_PROXY_IP. El script de preparación fija TRUSTED_PROXY_CIDRS en la IP del BFF con prefijo /32 (172.30.52.10/32 por defecto). Los puertos diagnósticos de PostgreSQL (55432), API (3000) y Mailpit (8025) se publican solo en loopback al usar compose.test.yaml. La configuración base publica HTTPS. El proxy permite TLS 1.2 y 1.3, limita el cuerpo a 5 MiB y desactiva buffering de SSE. Nginx, Node y Go usan usuarios dedicados, raíz de contenedor de solo lectura, tmpfs, capacidades retiradas y no-new-privileges. La rotación de logs Compose mantiene hasta tres archivos de 10 MB por servicio configurado. [Compose](../compose.yaml) · [Override de pruebas](../deploy/compose.test.yaml) · [Nginx global](../deploy/nginx.conf) · [Sitio Nginx](../client/nginx.conf)
 
 Los volúmenes postgres, restore, backups, passwords y work separan los datos, las copias, la custodia de contraseñas y temporales. La API monta backups. ops y backup también montan passwords y work. Los secretos se montan desde archivos preparados en LOGMASTER_CONFIG_DIR. El perfil test permite SMTP local con Mailpit. Producción exige un modo TLS SMTP compatible y un origen HTTPS configurado.
 
 | Configuración | Variables o archivos |
 | --- | --- |
 | Compose y red | LOGMASTER_CONFIG_DIR, COMPOSE_PROJECT_NAME, LOGMASTER_BIND, LOGMASTER_HTTPS_PORT, LOGMASTER_PROXY_IP, LOGMASTER_SUBNET y LOGMASTER_TAG. |
-| Web y API | APP_URL, GO_API_URL (Next), CORS_ORIGINS, TRUSTED_PROXY_CIDRS, NODE_ENV, HTTP_HOST y PORT. |
+| Web y API | APP_URL, GO_API_URL (Node), CORS_ORIGINS, TRUSTED_PROXY_CIDRS, NODE_ENV, HTTP_HOST y PORT. |
 | Base | DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD y DB_SSL. Con DB_SSL se verifica certificado y hostname. |
 | Sesión y protección de datos | JWT_SECRET, JWT_REFRESH_SECRET, JWT_ACCESS_EXPIRATION, JWT_REFRESH_EXPIRATION, ENCRYPTION_KEY (alias PII_ENCRYPTION_KEY) y EDIT_PASSWORD. |
 | Correo y conservación | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_TLS_MODE, EMAIL_FROM y RETENTION_ENABLED. DATA_RETENTION_DAYS (60) y AUDIT_LOG_RETENTION_DAYS (365) son valores predeterminados del código cuando se habilita la retención. |
 | Mantenimiento | DOTENV_CONFIG_PATH, LOGMASTER_STAGING_ENV, BACKUP_PATH, BACKUP_PASSWORD, BACKUP_PASSWORD_PATH y archivos de secretos por rol. |
 
-Leer [configuración Go](../server-go/internal/config/config.go), [configuración de Next](../client/src/server/auth-cookies.ts), [script de preparación](../deploy/scripts/configure.sh), [Compose de administración](../deploy/compose.admin.yaml) y [operaciones](OPERATIONS.md) al cambiar parámetros. Los nombres anteriores describen el contrato de configuración. Los valores privados se gestionan en el entorno de ejecución.
+Leer [configuración Go](../server-go/internal/config/config.go), [configuración de Node](../client/server/auth-cookies.ts), [script de preparación](../deploy/scripts/configure.sh), [Compose de administración](../deploy/compose.admin.yaml) y [operaciones](OPERATIONS.md) al cambiar parámetros. Los nombres anteriores describen el contrato de configuración. Los valores privados se gestionan en el entorno de ejecución.
 
 
 ## 9. Reproducir el laboratorio
 
-Usar Linux con Docker Engine y Compose V2, Git, OpenSSL, Node 22 y pnpm 12.4.2. Reservar el puerto 8443 en loopback y una subred sin conflicto. Ejecutar desde la raíz del checkout. Usar un proyecto Compose y un directorio de configuración nuevos para separar el ensayo de instalaciones anteriores.
+Usar Linux con Docker Engine y Compose V2, Git, OpenSSL, Node 22 y pnpm 12.30.1. Reservar el puerto 8443 en loopback y una subred sin conflicto. Ejecutar desde la raíz del checkout. Usar un proyecto Compose y un directorio de configuración nuevos para separar el ensayo de instalaciones anteriores.
 
     git rev-parse HEAD
     git status --short
@@ -269,7 +269,7 @@ Para repetir smoke y navegador, seguir la secuencia de [validación Linux](LINUX
     pnpm exec playwright install --with-deps chromium
     pnpm exec playwright test tests/browser/operations.spec.ts
 
-Detener conservando volúmenes y datos ficticios con docker compose --profile test --profile ops down. Identificar por nombre el proyecto y guardar evidencia antes de cualquier limpieza de volúmenes. Para diagnosticar un arranque, comprobar en orden salud de PostgreSQL, logmaster check, /health de Next y HTTPS. Revisar docker compose ps y logs de los servicios pertinentes evitando divulgar datos y secretos.
+Detener conservando volúmenes y datos ficticios con docker compose --profile test --profile ops down. Identificar por nombre el proyecto y guardar evidencia antes de cualquier limpieza de volúmenes. Para diagnosticar un arranque, comprobar en orden salud de PostgreSQL, logmaster check, /health de Node y HTTPS. Revisar docker compose ps y logs de los servicios pertinentes evitando divulgar datos y secretos.
 
 Fuentes: [inicio rápido](QUICKSTART.md) · [scripts pnpm](../package.json) · [smoke](../deploy/scripts/smoke.sh) · [validación Linux](LINUX_VALIDATION.md).
 
@@ -314,7 +314,7 @@ Después de restaurar, comprobar logmaster check, acceso nuevo, rechazo de sesio
 | Containers del corte b760bc8 | Éxito en smoke y small-load. Instalación, HTTPS, persistencia, adopción, restauración, timers, Chromium y carga pequeña de API. [Run 41173114219](https://github.com/Suggus1899/Visitors/actions/runs/41173114219) |
 | Evidencia detallada del cambio previo | 171 pruebas de cliente en 30 archivos registradas para 79952e4. El commit b760bc8 posterior actualiza documentación. Mantener la atribución por commit. [Registro](OPERATIONAL_VALIDATION.md) |
 | Carga pequeña | 100 perfiles y 1.000 visitas ficticias sobre la API. Es una regresión corta. |
-| Carga completa del corte | Pendiente de una ejecución aprobada. Incluye flujo de 2 GiB, 100.000 perfiles, 1.000.000 de visitas, 5.000 abiertas, 50 sesiones vía HTTPS/Nginx/Next/BFF, cinco navegadores, respaldo y restauración. |
+| Carga completa del corte | Pendiente de una ejecución aprobada. Incluye flujo de 2 GiB, 100.000 perfiles, 1.000.000 de visitas, 5.000 abiertas, 50 sesiones vía HTTPS/Nginx/BFF, cinco navegadores, respaldo y restauración. |
 | Verificación de este documento | Inspección estática de Git, código, configuración, contratos y resultados registrados. Docker y Podman no se localizaron en el PATH de este equipo. Los enlaces y la edición PDF se comprueban de forma independiente. |
 
 El workflow CI se ejecuta en pushes de main y codex/**, pull requests y ejecución manual. Containers se ejecuta al publicar en main o manualmente. La futura rama puede validar CI y ejecutar Containers manualmente sobre su revisión. Full laboratory load es manual y requiere runner Linux x64 con etiqueta logmaster-load, 4 vCPU, 16 GiB de RAM y 512 GiB libres en RUNNER_TEMP y Docker. Usa dos minutos de calentamiento y quince de medición. Los criterios son p95 habitual ≤ 1 s, búsqueda ≤ 2 s, errores inesperados < 1 % y cero sesiones perdidas. Conservar hardware, métricas, resultados de navegador y recuperación asociados al commit. La disponibilidad actual del runner no se pudo confirmar. [CI](../.github/workflows/ci.yml) · [Containers](../.github/workflows/containers.yml) · [Carga](../.github/workflows/load.yml) · [Guía Linux](LINUX_VALIDATION.md)
@@ -322,7 +322,7 @@ El workflow CI se ejecuta en pushes de main y codex/**, pull requests y ejecuci�
 | Superficie | Evidencia automatizada |
 | --- | --- |
 | API y datos | Go cubre inventario, roles, autenticación, revocación, ciclo de visita, concurrencia, privacidad, migración, búsqueda y restauración. La integración PostgreSQL requiere el entorno ficticio preparado y LOGMASTER_DB_TEST=true. |
-| Cliente | Vitest y Testing Library cubren sesión/BFF, formulario, fotos, estado, reportes y utilidades. Queda sin prueba directa la deduplicación de sesión en un mismo render SSR. |
+| Cliente | Vitest y Vue Test Utils comprueban rutas, BFF, formularios, cámara y reportes. Las pruebas HTTP locales verifican el aislamiento entre sesiones, los archivos y los eventos SSE. |
 | Navegador | Cuatro recorridos de operación prueban cámara simulada, consentimiento, ciclo, fotografías, reset Mailpit, roles, SSE y descargas de PDF/XLSX. El recorrido adicional de carga se habilita de forma explícita. |
 | Riesgo y capacidad | Las auditorías de dependencias reflejan los avisos disponibles al ejecutarse. Métricas históricas y cámara simulada tienen alcance limitado al entorno registrado. |
 
@@ -335,7 +335,7 @@ La futura rama debe partir de un commit registrado que incluya esta documentaci�
 | Área | Invariante y comprobación |
 | --- | --- |
 | Contrato HTTP | Comparar métodos, paths, formatos, paginación, estados y errores contra el router y su fixture. Preservar alias mientras haya consumidores. |
-| Sesión y roles | Comprobar SSR, cookie, origen, renovación concurrente, cambio obligatorio, caducidad, revocación, limpieza del cliente y permisos de Go. |
+| Sesión y roles | Comprobar redirecciones HTTP y de Vue Router, cookie, origen, renovación concurrente, cambio obligatorio, caducidad, revocación, limpieza del cliente y permisos de Go. |
 | Visitas | Ensayar check-in y consentimiento individual, admisión, cancelación de espera, salida temporal, reingreso, salida definitiva y escrituras concurrentes. |
 | Datos | Ensayar base vacía y adopción de copia anterior con claves ficticias. Confirmar constraints, huellas, conteos, integridad, anonimización y consulta directa. Regenerar bindings si se cambia SQL. |
 | Privacidad | Verificar edición con contraseña, perfiles bloqueados, fotos privadas, solicitudes ARCO, cancelación de datos y alcance de retención. |
@@ -353,7 +353,7 @@ Esta línea base registra la configuración y evidencia del laboratorio. Quedan 
 
 ## Anexo. Inventario de rutas HTTP
 
-Rutas relativas a /api/v1 en Go. La columna indica el requisito de sesión, además de los permisos por operación de la sección 3. Next.js añade el contrato de cookies, origen y transporte descrito en la sección 4.
+Rutas relativas a /api/v1 en Go. La columna indica el requisito de sesión, además de los permisos por operación de la sección 3. Node añade el contrato de cookies, origen y transporte descrito en la sección 4.
 
 | Método | Ruta relativa | Acceso |
 | --- | --- | --- |

@@ -1,12 +1,12 @@
 # Arquitectura de LogMaster
 
-El cliente Next.js App Router, React 19 y TypeScript en `client/` sirve la interfaz y contiene el BFF del navegador. La API Go en `server-go/` es el único backend de dominio vigente. La referencia `backup/node-before-retirement-2026-10-10` conserva el servidor anterior; los fixtures y las pruebas Go mantienen sus contratos, esquema y formatos criptográficos.
+La aplicación de página única de Vue 3.5 y TypeScript se compila con Vite 7. El BFF de Node 22 sirve los archivos generados en `client/dist` y comparte el manejador HTTP con el servidor de desarrollo. La API Go en `server-go/` es el único backend de dominio vigente. La referencia `backup/node-before-retirement-2026-10-10` conserva el servidor anterior; los fixtures y las pruebas Go mantienen sus contratos, esquema y formatos criptográficos.
 
 ```mermaid
 flowchart LR
-  Browser[Next.js App Router, React 19 y HeroUI 3] -->|HTTPS, cookies HttpOnly, JSON, Blob privado y SSE| Proxy[Nginx TLS]
-  Proxy -->|Interfaz y /api/v1 mismo origen| Next[Next.js SSR y BFF]
-  Next -->|Bearer solo entre servidores| API[Go: net/http y Chi]
+  Browser[Vue 3.5 y Vue Router 4] -->|HTTPS, cookies HttpOnly, JSON, Blob privado y SSE| Proxy[Nginx TLS]
+  Proxy -->|Interfaz y /api/v1 mismo origen| BFF[Node 22 y archivos de Vite]
+  BFF -->|Bearer solo entre servidores| API[Go: net/http y Chi]
   API -->|pgx / sqlc y transacciones| PG[(PostgreSQL 16)]
   API -->|SMTP local o TLS explícito| Mail[Mailpit o proveedor configurado]
   API -->|pg_dump / pg_restore / psql sin shell| Backup[Respaldos cifrados]
@@ -14,7 +14,7 @@ flowchart LR
   CLI --> Stage[(PostgreSQL de restauración separado)]
 ```
 
-En Compose, `LOGMASTER_PROXY_IP` fija la dirección del servicio Next.js porque es el BFF quien se conecta a Go. La API confía solo en esa dirección; Nginx sustituye los encabezados de IP del navegador antes de enviar la solicitud a Next.js.
+En Compose, `LOGMASTER_PROXY_IP` fija la dirección del servicio frontend porque es el BFF quien se conecta a Go. La API confía solo en esa dirección; Nginx sustituye los encabezados de IP del navegador antes de enviar la solicitud a frontend.
 
 `cmd/logmaster` coordina configuración, comprobación del esquema, servidor y apagado. `internal/httpapi` contiene los handlers y reglas de operación; `internal/store` contiene consultas pgx generadas con sqlc. `internal/security` conserva los formatos criptográficos; `internal/backup` contiene el archivo cifrado y la ejecución binaria de PostgreSQL; `db` contiene las migraciones SQL y la adopción de la baseline validada.
 
@@ -28,6 +28,8 @@ Administración carga gráficos, estadísticas, calendario y respaldos al abrir 
 
 Compose utiliza imágenes con versiones/digests, usuarios dedicados, secretos de archivo y volúmenes separados. Solo publica HTTPS; el override de ensayo liga diagnósticos a loopback. La API limita el cuerpo JSON total a 5 MiB; Nginx aplica el límite correspondiente y desactiva buffering SSE. Systemd programa respaldo diario y restauración semanal desechable. Véase [OPERATIONS](OPERATIONS.md).
 
-El cliente usa HeroUI 3 con Tailwind CSS 4; la estructura, las rutas y la protección de sesión se resuelven mediante App Router. El navegador nunca recibe access ni refresh tokens: las rutas BFF convierten cookies seguras en credenciales para Go y entregan JSON, fotografías y eventos SSE bajo el mismo origen.
+El BFF comprueba la sesión y los permisos antes de servir una ruta protegida. Si corresponde, devuelve una redirección HTTP 302. El HTML incluye el tema y un JSON escapado con el usuario inicial. Vue Router comprueba las navegaciones internas y Go sigue autorizando cada operación. Reka UI aporta diálogos e interruptores, Tailwind CSS 4 conserva los estilos y TanStack Vue Query administra las consultas.
+
+El proxy envía las credenciales a Go mediante Bearer y transmite fotografías y eventos SSE sin acumular el cuerpo. Solo reintenta lecturas GET o HEAD al renovar una sesión. Las respuestas privadas usan `no-store`. Los recursos con hash de `/assets/` admiten caché inmutable.
 
 Goose prepara el esquema por un comando explícito; el arranque solo comprueba su versión. Las migraciones inversas rechazan la eliminación de datos de consentimiento. Los detalles, restricciones locales y ensayos están en [BACKEND_GO_MIGRATION](BACKEND_GO_MIGRATION.md).

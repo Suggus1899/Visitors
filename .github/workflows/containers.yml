@@ -21,7 +21,7 @@ jobs:
       - name: Adopt an independent legacy schema and bootstrap its first root
         run: sh deploy/scripts/adoption-ci.sh
       - uses: pnpm/action-setup@v4
-        with: {version: 12.4.2}
+        with: {version: 12.30.1}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: pnpm}
       - name: Browser journey against real containers

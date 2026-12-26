@@ -180,7 +180,7 @@ test('roles, short search, SSE and proxy headers are enforced by the real API', 
 
 test('administration defers inactive panels and produces real PDF and Excel files', async ({ page }) => {
   const chunks: string[] = [];
-  page.on('request', request => { if (request.url().includes('/_next/static/chunks/')) chunks.push(request.url()); });
+  page.on('request', request => { if (request.url().includes('/assets/')) chunks.push(request.url()); });
   await signIn(page, 'root', fixture.SEED_ROOT_PASSWORD, '');
   await expect(page).toHaveURL(/\/root$/);
   await page.goto('/admin');

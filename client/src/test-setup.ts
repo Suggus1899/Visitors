@@ -1,5 +1,3 @@
-import '@testing-library/jest-dom';
-
 // jsdom 28 + vitest 4 may expose `localStorage`/`sessionStorage` as empty objects
 // without a working Storage implementation. Provide an in-memory fallback so
 // tests that rely on Web Storage work consistently.
@@ -32,5 +30,15 @@ const ensureStorage = (name: 'localStorage' | 'sessionStorage'): void => {
   });
 };
 
-ensureStorage('localStorage');
-ensureStorage('sessionStorage');
+if (typeof window !== 'undefined') {
+  ensureStorage('localStorage');
+  ensureStorage('sessionStorage');
+}
+
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
